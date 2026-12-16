@@ -1,0 +1,53 @@
+:root {
+  /* 纸张与墨色 */
+  --paper: #f6f0e5;
+  --paper-deep: #eee4d5;
+  --paper-soft: #fbf7ef;
+  --cream: #fffdf8;
+  --ink: #211f1b;
+  --ink-soft: #3e3931;
+  --ink-muted: #675f53;
+  --muted: #8d8373;
+  --line: rgba(38, 31, 22, 0.1);
+  --line-strong: rgba(38, 31, 22, 0.18);
+
+  /* 强调色 */
+  --accent: #bc5a3b;
+  --accent-deep: #99432b;
+  --accent-soft: #f1dcd1;
+  --accent-pale: #f8ece5;
+  --sage: #5f745f;
+  --sage-soft: #e4ebe1;
+  --sage-deep: #455845;
+  --gold: #b58a53;
+  --gold-soft: #efe2cc;
+  --danger: #a23f32;
+  --danger-soft: #f6e2dc;
+  --amber: #9c6a22;
+  --amber-soft: #f7ead1;
+
+  /* 文字 */
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong",
+    "SimSun", Georgia, "Times New Roman", serif;
+  --font-sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* 形状与阴影 */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-xs: 0 1px 2px rgba(44, 32, 18, 0.05);
+  --shadow-sm: 0 8px 24px rgba(54, 38, 18, 0.07);
+  --shadow-md: 0 18px 50px rgba(54, 38, 18, 0.1);
+  --shadow-lg: 0 30px 80px rgba(45, 31, 14, 0.16);
+
+  /* 尺寸 */
+  --container: 1240px;
+  --header-height: 76px;
+  --flow-header-height: 64px;
+  --workspace-header-height: 62px;
+
+  color-scheme: light;
+}
