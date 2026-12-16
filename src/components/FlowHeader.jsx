@@ -4,9 +4,8 @@ import Brand from './Brand';
 import SaveIndicator from './SaveIndicator';
 
 const STEPS = [
-  { id: 1, label: '灵感' },
-  { id: 2, label: '设定' },
-  { id: 3, label: '正文' },
+  { id: 1, label: '拆解' },
+  { id: 2, label: '正文' },
 ];
 
 export default function FlowHeader({ stage = 1, title = '', backTo = '/works', backLabel = '作品' }) {
@@ -35,7 +34,7 @@ export default function FlowHeader({ stage = 1, title = '', backTo = '/works', b
         </ol>
         <div className="flow-header-actions">
           <span className="flow-save">
-            <SaveIndicator label="草稿已保存" />
+            <SaveIndicator label="已自动保存" />
           </span>
           <Link to={backTo} className="flow-back-link">
             <LibraryBig size={15} aria-hidden="true" />

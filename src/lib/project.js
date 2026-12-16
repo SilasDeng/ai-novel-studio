@@ -16,9 +16,13 @@ export function deepClone(value) {
     : JSON.parse(JSON.stringify(value));
 }
 
+function emptyFields(keys) {
+  return Object.fromEntries(keys.map((key) => [key, '']));
+}
+
 export function emptyBible() {
   return {
-    status: 'empty',
+    status: 'draft',
     title: '',
     genre: '',
     style: '',
@@ -31,11 +35,44 @@ export function emptyBible() {
     relationships: [],
     outline: {
       main: '',
-      chapters: [],
       progress: '',
+      chapters: [],
     },
     requirements: [],
     openQuestions: [],
+    card: emptyFields(['length', 'targetReader', 'endingType']),
+    time: emptyFields(['era', 'season', 'span', 'keyDates', 'deadline', 'order']),
+    place: emptyFields(['world', 'mainScenes', 'boundaries', 'sensory', 'objects']),
+    cause: emptyFields(['normal', 'farCause', 'trigger', 'hesitation', 'stakes', 'initialGoal']),
+    process: emptyFields(['coreQuestion', 'midpoint', 'lowPoint', 'sublines']),
+    result: emptyFields([
+      'finalChoice',
+      'directEffect',
+      'outerChange',
+      'innerChange',
+      'relationChange',
+      'themeAnswer',
+      'aftertaste',
+      'finalImage',
+    ]),
+    narrative: emptyFields([
+      'pov',
+      'tense',
+      'narrator',
+      'reliability',
+      'structure',
+      'revealOrder',
+      'pacing',
+    ]),
+    language: emptyFields([
+      'diction',
+      'rhythm',
+      'dialogue',
+      'description',
+      'interiority',
+      'imagery',
+      'forbidden',
+    ]),
   };
 }
 
@@ -49,26 +86,13 @@ export function emptyStoryState() {
   };
 }
 
-export function createProject(idea = '') {
+export function createProject() {
   const time = nowIso();
   return {
     id: uid('prj'),
     title: '未命名故事',
     createdAt: time,
     updatedAt: time,
-    seed: {
-      idea: idea.trim(),
-      rejectedDirections: [],
-    },
-    preferences: {
-      genre: '',
-      style: '',
-      requirements: [],
-    },
-    exploreMessages: [],
-    explorePending: false,
-    proposedBible: null,
-    proposalAccepted: false,
     bible: emptyBible(),
     isSample: false,
     chapters: [],
@@ -80,10 +104,16 @@ export function createProject(idea = '') {
 
 export function normalizeBible(raw) {
   const base = emptyBible();
-  const next = { ...base, ...(raw || {}) };
-  next.outline = { ...base.outline, ...((raw && raw.outline) || {}) };
+  const source = raw || {};
+  const next = { ...base, ...source };
+  const status = source.status === 'confirmed' ? 'confirmed' : 'draft';
+  next.status = status;
+  next.outline = { ...base.outline, ...(source.outline || {}) };
   for (const key of ['worldRules', 'characters', 'relationships', 'requirements', 'openQuestions']) {
     next[key] = Array.isArray(next[key]) ? next[key] : [];
+  }
+  for (const key of ['card', 'time', 'place', 'cause', 'process', 'result', 'narrative', 'language']) {
+    next[key] = { ...base[key], ...(source[key] || {}) };
   }
   next.outline.chapters = Array.isArray(next.outline.chapters) ? next.outline.chapters : [];
   next.characters = next.characters.map((character) => ({
@@ -93,8 +123,13 @@ export function normalizeBible(raw) {
     identity: character.identity || '',
     personality: character.personality || '',
     desire: character.desire || '',
+    need: character.need || '',
+    wound: character.wound || '',
+    flaw: character.flaw || '',
+    bottomLine: character.bottomLine || '',
     secret: character.secret || '',
     arc: character.arc || '',
+    voice: character.voice || '',
   }));
   next.relationships = next.relationships.map((relation) => ({
     id: relation.id || uid('rel'),
@@ -107,6 +142,9 @@ export function normalizeBible(raw) {
     id: chapter.id || uid('plan'),
     title: chapter.title || '',
     summary: chapter.summary || '',
+    turn: chapter.turn || '',
+    cost: chapter.cost || '',
+    hook: chapter.hook || '',
   }));
   return next;
 }
@@ -127,25 +165,32 @@ export function normalizeChapter(raw, index = 0) {
 }
 
 export function normalizeProject(raw) {
-  const base = createProject(raw && raw.seed ? raw.seed.idea : '');
-  const next = { ...base, ...(raw || {}) };
-  next.seed = { ...base.seed, ...((raw && raw.seed) || {}) };
-  next.seed.rejectedDirections = Array.isArray(next.seed.rejectedDirections)
-    ? next.seed.rejectedDirections
-    : [];
-  next.preferences = { ...base.preferences, ...((raw && raw.preferences) || {}) };
-  next.exploreMessages = Array.isArray(next.exploreMessages) ? next.exploreMessages : [];
-  next.assistantMessages = Array.isArray(next.assistantMessages)
-    ? next.assistantMessages
-    : [];
-  next.proposedBible = next.proposedBible ? normalizeBible(next.proposedBible) : null;
-  next.bible = normalizeBible(next.bible);
-  next.storyState = { ...emptyStoryState(), ...((raw && raw.storyState) || {}) };
+  const safeRaw = raw || {};
+  const base = createProject();
+  const next = { ...base, ...safeRaw };
+
+  // 旧版本以 proposedBible 保存 AI 提案；新版本把“六格工作纸”直接存在 bible 中。
+  const legacyBible = safeRaw.bible;
+  const legacyProposal = safeRaw.proposedBible;
+  const bibleSource =
+    legacyBible?.status === 'confirmed' ? legacyBible : legacyProposal || legacyBible || {};
+
+  next.bible = normalizeBible(bibleSource);
+  next.assistantMessages = Array.isArray(next.assistantMessages) ? next.assistantMessages : [];
+  next.storyState = { ...emptyStoryState(), ...((safeRaw && safeRaw.storyState) || {}) };
   next.chapters = (Array.isArray(next.chapters) ? next.chapters : []).map(normalizeChapter);
   if (!next.chapters.some((chapter) => chapter.id === next.currentChapterId)) {
     next.currentChapterId = next.chapters[0]?.id || null;
   }
-  next.title = next.title || '未命名故事';
+  next.title = next.bible.title || next.title || '未命名故事';
+
+  // 新模型不再使用探索提案与提示词种子。
+  delete next.seed;
+  delete next.preferences;
+  delete next.exploreMessages;
+  delete next.explorePending;
+  delete next.proposedBible;
+  delete next.proposalAccepted;
   return next;
 }
 
@@ -196,13 +241,8 @@ export function formatRelativeTime(value) {
 
 export function getProjectPath(project) {
   if (!project) return '/create';
-  if (project.bible?.status === 'confirmed') {
-    return `/story/${project.id}/write`;
-  }
-  if (project.proposedBible) {
-    return `/story/${project.id}/setup`;
-  }
-  return `/story/${project.id}/explore`;
+  if (project.bible?.status === 'confirmed') return `/story/${project.id}/write`;
+  return `/story/${project.id}/setup`;
 }
 
 export function truncate(text = '', length = 60) {
@@ -211,12 +251,7 @@ export function truncate(text = '', length = 60) {
 }
 
 export function projectGenre(project) {
-  return (
-    project.bible?.genre ||
-    project.proposedBible?.genre ||
-    project.preferences?.genre ||
-    '未定类型'
-  );
+  return project.bible?.genre || '未定类型';
 }
 
 export function projectWordCount(project) {
@@ -238,6 +273,5 @@ export function coverTone(project) {
 export function projectStatus(project) {
   if (project.isSample) return { label: '示例作品', tone: 'sample' };
   if (project.bible?.status === 'confirmed') return { label: '创作中', tone: 'active' };
-  if (project.proposedBible) return { label: '设定待确认', tone: 'pending' };
-  return { label: '灵感探索', tone: 'seed' };
+  return { label: '拆解中', tone: 'pending' };
 }

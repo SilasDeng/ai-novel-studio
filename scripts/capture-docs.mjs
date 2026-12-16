@@ -17,12 +17,19 @@ try {
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'docs/preview-home.png' });
 
-  await page.getByRole('button', { name: /看看示例工作台/ }).click();
+  await page.getByRole('button', { name: /看看示例拆解/ }).click();
   await page.waitForURL(/\/write$/);
   await page.waitForTimeout(3800);
   await page.screenshot({ path: 'docs/preview-workspace.png' });
+
+  await page.locator('.material-link').filter({ hasText: '时间' }).click();
+  await page.waitForURL(/\/setup$/);
+  await page.waitForSelector('.worksheet-section-card');
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'docs/preview-worksheet.png' });
+
   await context.close();
-  console.log('Captured docs/preview-home.png and docs/preview-workspace.png');
+  console.log('Captured docs/preview-home.png, docs/preview-workspace.png, docs/preview-worksheet.png');
 } finally {
   await browser.close();
 }

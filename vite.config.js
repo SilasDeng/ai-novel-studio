@@ -9,6 +9,10 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
+    watch: {
+      // 避免编辑器或脚本写入临时文件时触发 Windows 文件监听异常。
+      ignored: ['**/*.tmpdir/**', '**/*.tmp', 'tests/screenshots/**'],
+    },
   },
   preview: {
     host: '127.0.0.1',

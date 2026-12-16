@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -6,51 +6,53 @@ import {
   BookOpen,
   Check,
   Feather,
-  Layers3,
   MessageCircle,
   PenLine,
   Quote,
   Sparkles,
-  Sprout,
 } from 'lucide-react';
 import AppHeader from '../components/AppHeader';
 import ProjectCard from '../components/ProjectCard';
 import { useProjects } from '../contexts/ProjectContext';
 import { useToast } from '../contexts/ToastContext';
-import { SAMPLE_EXCERPT } from '../data/sampleProject';
+import { FRAMEWORK_SECTIONS } from '../lib/framework';
 
-const SEED_PROMPTS = [
-  '一座每逢满月就会忘记一个人的海边小镇',
-  '末班地铁上，有人每天给一个不存在的站名发消息',
-  '一个能听见旧物记忆的修表匠',
-];
+const SIX_ELEMENTS = FRAMEWORK_SECTIONS.filter((section) => section.group === '六要素');
+
+const SHEET_ROWS = {
+  time: '回潮后的第七天，离满月只剩七天',
+  place: '屿澜岛 · 旧邮局、灯塔与码头',
+  characters: '林见夏 / 想找回母亲的名字',
+  cause: '无声唱片里传来一句关于名字的留言',
+  process: '三次尝试，失去的比得到的更多',
+  result: '她选择记住，也选择承担代价',
+};
 
 const PRINCIPLES = [
   {
     icon: MessageCircle,
     index: '01',
-    title: '从一句话开始',
-    text: '不必先有完整大纲。你只要说出脑海里那个画面，剩下的，我们一句一句聊。',
+    title: '先把问题问对',
+    text: '六格工作纸把“你想写什么”拆成能回答的问题。AI 负责追问和检查，不抛给你一组 A / B / C。',
   },
   {
     icon: PenLine,
     index: '02',
-    title: '决定权始终在你',
-    text: 'AI 会提议，但不会替你做主。设定是你的，人物是你的，故事的走向也是你的。',
+    title: '答案由你亲手写',
+    text: '每一格都由你的想法填满。你写下什么，故事才拥有什么，不会因为 AI 的偏好而偏离。',
   },
   {
-    icon: Layers3,
+    icon: Feather,
     index: '03',
-    title: '世界会跟着你改变',
-    text: '人设、伏笔和章节记忆会一起更新。你改过的设定，下一章真的会记得。',
+    title: '再让骨架长成正文',
+    text: '确认故事骨架后，工作台会带着人物、经过和语言线进入章节创作；你的修改，下一章会记得。',
   },
 ];
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { projects, ensureSampleProject, createProject } = useProjects();
+  const { projects, ensureSampleProject } = useProjects();
   const { push } = useToast();
-  const [idea, setIdea] = useState('');
 
   const recentProjects = useMemo(
     () =>
@@ -59,28 +61,6 @@ export default function HomePage() {
         .slice(0, 3),
     [projects],
   );
-
-  function goCreate() {
-    const value = idea.trim();
-    if (!value) {
-      navigate('/create');
-      return;
-    }
-    const project = createProject(value, { startExploring: true });
-    navigate(`/story/${project.id}/explore`);
-  }
-
-  function handleSeedSubmit(event) {
-    event.preventDefault();
-    goCreate();
-  }
-
-  function handleSeedKeyDown(event) {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      goCreate();
-    }
-  }
 
   function openSample() {
     const sample = ensureSampleProject();
@@ -100,143 +80,89 @@ export default function HomePage() {
             <div className="hero-copy">
               <span className="eyebrow">
                 <span className="eyebrow-line" aria-hidden="true" />
-                AI NOVEL CO-CREATION
+                SIX-GRID WORKSHEET
               </span>
               <h1>
-                把一句话，
+                把故事拆开，
                 <br />
-                <span className="accent-ink">养成一部小说。</span>
+                <span className="accent-ink">一格一格写下去。</span>
               </h1>
               <p className="hero-lead">
-                从一个模糊的念头开始，和 AI 一起追问、搭世界、写正文。
-                故事往哪里去，始终由你决定。
+                不急着写一句空泛的灵感。先回答时间、地点、人物、起因、经过、结果六个问题，
+                再让 AI 陪你查漏、追问、整理——每个答案都由你亲手写下。
               </p>
 
-              <form className="seed-form" onSubmit={handleSeedSubmit}>
-                <label htmlFor="home-seed" className="seed-form-label">
-                  此刻，你脑海里有什么画面？
-                </label>
-                <textarea
-                  id="home-seed"
-                  value={idea}
-                  onChange={(event) => setIdea(event.target.value)}
-                  onKeyDown={handleSeedKeyDown}
-                  maxLength={300}
-                  rows={2}
-                  placeholder="比如：一座每逢满月就会忘记一个人的海边小镇……"
-                />
-                <div className="seed-form-footer">
-                  <span className="seed-form-hint">不完整也没关系，想到哪儿说到哪儿</span>
-                  <button type="submit" className="btn btn-primary seed-submit">
-                    带它去生长
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              </form>
-
-              <div className="seed-prompt-row">
-                <span>或者，借一个开场：</span>
-                {SEED_PROMPTS.map((prompt) => (
-                  <button
-                    type="button"
-                    className="seed-prompt-chip"
-                    key={prompt}
-                    onClick={() => setIdea(prompt)}
-                  >
-                    {prompt}
-                  </button>
-                ))}
-              </div>
-
-              <div className="hero-links">
-                <Link to="/create" className="text-link large">
+              <div className="hero-cta-row">
+                <Link to="/create" className="btn btn-primary">
                   <Feather size={16} aria-hidden="true" />
-                  从空白开始
+                  打开六格工作纸
+                  <ArrowUpRight size={16} aria-hidden="true" />
                 </Link>
-                <button type="button" className="inline-link" onClick={openSample}>
-                  没有灵感？看看示例工作台
-                  <ArrowRight size={15} aria-hidden="true" />
+                <button type="button" className="btn btn-secondary" onClick={openSample}>
+                  看看示例拆解
                 </button>
               </div>
 
               <ul className="hero-assurances">
                 <li>
                   <Check size={14} aria-hidden="true" />
-                  不用先写大纲
+                  AI 不预填答案
                 </li>
                 <li>
                   <Check size={14} aria-hidden="true" />
-                  设定随时可改
+                  六格可以跳着写
                 </li>
                 <li>
                   <Check size={14} aria-hidden="true" />
-                  自动保存到本地
+                  自动保存在本地
                 </li>
               </ul>
             </div>
 
-            <div className="hero-art" aria-label="叙芽创作界面预览">
-              <div className="hero-stage">
+            <div className="hero-art" aria-label="六格工作纸预览">
+              <div className="hero-stage worksheet-hero-stage">
                 <div className="hero-ring hero-ring-one" aria-hidden="true" />
                 <div className="hero-ring hero-ring-two" aria-hidden="true" />
 
-                <article className="seed-card">
-                  <span className="floating-label">
-                    <Sprout size={13} aria-hidden="true" />
-                    故事种子
-                  </span>
-                  <p>“如果海潮每七年会带走一个人的名字呢？”</p>
-                  <div className="seed-card-tags">
-                    <span>海边小镇</span>
-                    <span>记忆</span>
-                  </div>
-                </article>
-
-                <article className="manuscript-card">
+                <article className="story-sheet-card">
                   <header>
-                    <span>CHAPTER 01</span>
-                    <span className="manuscript-status">
+                    <span>STORY WORKSHEET</span>
+                    <span className="sheet-status">
                       <i aria-hidden="true" />
-                      草稿
+                      填写中
                     </span>
                   </header>
-                  <h3>{SAMPLE_EXCERPT.title}</h3>
-                  <p className="manuscript-excerpt">
-                    潮水是在半夜退走的。林见夏醒来时，窗台上留着一层细白的盐。她伸手摸了一下，指腹沾起一粒亮晶晶的东西，像谁把一小块月亮碾碎了，又忘在这里。
-                  </p>
-                  <p className="manuscript-excerpt fade">
-                    她习惯了这种早晨。每七年，岛上的海会涨得比别处慢，退得比别处久。老人们管那叫“回潮”。
-                  </p>
+                  <h3>故事骨架 · 工作纸</h3>
+                  <p className="sheet-meta">《潮汐失语者》· 六格拆解</p>
+                  <ul className="sheet-preview-list">
+                    {SIX_ELEMENTS.map((section) => (
+                      <li key={section.id}>
+                        <span className="sheet-preview-number">{section.number}</span>
+                        <div>
+                          <strong>{section.navLabel}</strong>
+                          <small>{SHEET_ROWS[section.id]}</small>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                   <footer>
-                    <span>{SAMPLE_EXCERPT.genre}</span>
-                    <span>1,024 字</span>
+                    <span>贯穿线</span>
+                    <span>主题 · 叙事 · 语言</span>
                   </footer>
-                  <span className="manuscript-seal" aria-hidden="true">
-                    叙
-                  </span>
                 </article>
 
-                <article className="ai-preview-card">
-                  <div className="ai-preview-head">
-                    <span className="ai-preview-avatar">
-                      <Sparkles size={14} aria-hidden="true" />
-                    </span>
-                    <span>AI 创作伙伴</span>
-                    <span className="ai-preview-now">正在思考</span>
-                  </div>
-                  <p>“先只问一个问题：如果名字被潮水带走了，记忆还属于谁？”</p>
-                  <div className="ai-preview-question">
-                    <span>你的决定</span>
-                    <div>
-                      <button type="button" tabIndex={-1}>
-                        接受
-                      </button>
-                      <button type="button" tabIndex={-1}>
-                        换一个
-                      </button>
-                    </div>
+                <article className="seed-card ai-question-card">
+                  <span className="floating-label">
+                    <Sparkles size={13} aria-hidden="true" />
+                    AI 只问
+                  </span>
+                  <p>“如果主角什么都不做，会失去什么？”</p>
+                  <div className="seed-card-tags">
+                    <span>不提供选项</span>
+                    <span>不替写答案</span>
                   </div>
                 </article>
+
               </div>
             </div>
           </div>
@@ -246,12 +172,12 @@ export default function HomePage() {
           <div className="container">
             <div className="section-heading split">
               <div>
-                <span className="eyebrow">NOT A STORY MACHINE</span>
-                <h2>不是替你写完，而是陪你想清楚。</h2>
+                <span className="eyebrow">YOU WRITE, AI ASKS</span>
+                <h2>不是替你写故事，<br />而是让你把故事想清楚。</h2>
               </div>
               <p>
-                好的创作工具不会用“一键生成”盖住你的想法。
-                它应该让你更敢往下写，也更清楚自己为什么这样写。
+                好的创作框架不会把问题变成一个“一键生成”按钮。
+                它把空白页拆成可以回答的问题，让你在写第一句正文之前，先知道自己的故事为什么这样发生。
               </p>
             </div>
             <div className="principles-grid">
@@ -270,6 +196,42 @@ export default function HomePage() {
                   </article>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        <section className="framework-overview-section">
+          <div className="container">
+            <div className="section-heading split">
+              <div>
+                <span className="eyebrow">THE SIX GRID</span>
+                <h2>六格，不是六个空输入框。</h2>
+              </div>
+              <p>
+                每一格都有一个核心问题，再往下一层才是细节。你可以先回答最想问自己的那一格，
+                系统不会把创作流程锁成一条必须从头走到尾的线。
+              </p>
+            </div>
+            <div className="framework-overview-grid">
+              {SIX_ELEMENTS.map((section) => (
+                <article key={section.id} className="framework-overview-card">
+                  <span>{section.number}</span>
+                  <h3>{section.navLabel}</h3>
+                  <p>{section.coreQuestion}</p>
+                </article>
+              ))}
+            </div>
+            <div className="framework-lines-row">
+              <span>三条贯穿线</span>
+              {FRAMEWORK_SECTIONS.filter((section) => section.group === '三条贯穿线').map(
+                (section) => (
+                  <div key={section.id}>
+                    <strong>{section.number}</strong>
+                    {section.navLabel}
+                  </div>
+                ),
+              )}
+              <small>它们不替你决定主题，只帮助你把已经写下的东西连起来。</small>
             </div>
           </div>
         </section>
@@ -301,16 +263,16 @@ export default function HomePage() {
                   <BookOpen size={28} />
                 </span>
                 <div>
-                  <h3>还没有作品，先种下一颗种子吧。</h3>
-                  <p>它现在还只是一个念头，但这正是所有故事最开始的样子。</p>
+                  <h3>还没有作品，先打开一张空白工作纸吧。</h3>
+                  <p>它现在还只是一个骨架，但这正是故事开始生长的样子。</p>
                 </div>
                 <div className="recent-empty-actions">
                   <Link to="/create" className="btn btn-primary">
-                    开始创作
+                    开始拆解
                     <ArrowUpRight size={16} aria-hidden="true" />
                   </Link>
                   <button type="button" className="btn btn-secondary" onClick={openSample}>
-                    查看示例工作台
+                    查看示例
                   </button>
                 </div>
               </div>
@@ -327,19 +289,19 @@ export default function HomePage() {
                 <span className="manifesto-seal">叙芽</span>
               </div>
               <div className="manifesto-copy">
-                <span className="eyebrow light">A CALM PLACE TO WRITE</span>
+                <span className="eyebrow light">A FRAME FOR YOUR THINKING</span>
                 <blockquote>
-                  “AI 不应该替你把故事写完。
+                  “AI 不应该替你决定故事。
                   <br />
-                  它应该让你更敢往下写。”
+                  它应该让你更敢写下自己的答案。”
                 </blockquote>
                 <p>
-                  叙芽把每一步都拆成你可以理解和修改的小决定：一次只问一个问题，
-                  每个设定都可以推翻，每一章正文都保留你的编辑权。
+                  六个问题、三条线、一格一格填。叙芽不把创作变成选择题，
+                  而是把那些你原本可能跳过的问题，安静地放到你面前。
                 </p>
                 <Link to="/create" className="btn btn-light">
                   <Feather size={16} aria-hidden="true" />
-                  写下你的第一个念头
+                  写下你的第一格
                 </Link>
               </div>
             </div>
@@ -351,14 +313,14 @@ export default function HomePage() {
         <div className="container site-footer-inner">
           <div className="footer-brand">
             <span className="footer-brand-name">叙芽</span>
-            <p>从一句话，长出一部小说。</p>
+            <p>先搭骨架，再写故事。</p>
           </div>
           <div className="footer-meta">
             <span>前端预览版</span>
             <span className="footer-dot" aria-hidden="true" />
             <span>数据保存在当前浏览器</span>
             <span className="footer-dot" aria-hidden="true" />
-            <span>真实模型将在后端接入</span>
+            <span>AI 检查为本地演示</span>
           </div>
         </div>
       </footer>

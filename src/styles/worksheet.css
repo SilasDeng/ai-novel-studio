@@ -1,0 +1,1398 @@
+/* =========================================================
+   Six-grid worksheet: shared form additions
+   ========================================================= */
+.required-mark {
+  color: var(--accent);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.field-label .required-mark {
+  margin-left: -3px;
+}
+
+.field-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.framework-subsection {
+  margin-top: 6px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.framework-subsection h3 {
+  font-size: 20px;
+}
+
+.framework-subsection p {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.beat-edit-list {
+  display: grid;
+  gap: 12px;
+}
+
+.beat-edit-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 253, 248, 0.72);
+}
+
+.beat-edit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.beat-index {
+  color: var(--accent-deep);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+}
+
+.sidebar-lines-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.sidebar-lines-links > span {
+  margin-right: 2px;
+}
+
+.sidebar-lines-links button {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-muted);
+  font-size: 10px;
+  transition: 0.2s ease;
+}
+
+.sidebar-lines-links button:hover {
+  border-color: rgba(153, 67, 43, 0.28);
+  color: var(--accent-deep);
+}
+
+/* =========================================================
+   Home hero
+   ========================================================= */
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 32px;
+}
+
+.hero-cta-row .btn {
+  padding-right: 20px;
+  padding-left: 20px;
+}
+
+.worksheet-hero-stage {
+  width: 520px;
+  max-width: 100%;
+  height: 590px;
+}
+
+.story-sheet-card {
+  position: absolute;
+  z-index: 2;
+  top: 36px;
+  right: 0;
+  width: 382px;
+  padding: 22px 24px 18px;
+  border: 1px solid rgba(38, 31, 22, 0.09);
+  border-radius: 8px 20px 20px 8px;
+  background: var(--cream);
+  box-shadow: 0 28px 70px rgba(54, 38, 18, 0.18);
+  transform: rotate(1.6deg);
+}
+
+.story-sheet-card::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(var(--accent-soft), rgba(188, 90, 59, 0.34));
+}
+
+.story-sheet-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+}
+
+.sheet-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--sage);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.sheet-status i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sage);
+}
+
+.story-sheet-card h3 {
+  margin-top: 18px;
+  font-size: 27px;
+}
+
+.sheet-meta {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sheet-preview-list {
+  margin-top: 14px;
+}
+
+.sheet-preview-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sheet-preview-number {
+  flex: 0 0 24px;
+  padding-top: 3px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.sheet-preview-list strong {
+  display: block;
+  color: var(--ink-soft);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.sheet-preview-list small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.story-sheet-card footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+
+.worksheet-hero-stage .ai-question-card {
+  top: -4px;
+  left: -40px;
+  width: 200px;
+  padding: 14px 15px;
+  transform: rotate(-4deg);
+}
+
+.worksheet-hero-stage .ai-question-card p {
+  font-size: 13px;
+}
+
+.hero-check-card {
+  display: none;
+}
+
+.framework-overview-section {
+  padding: 8px 0 76px;
+}
+
+.framework-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.framework-overview-card {
+  padding: 20px 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 253, 248, 0.5);
+}
+
+.framework-overview-card > span {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.framework-overview-card h3 {
+  margin-top: 8px;
+  font-size: 21px;
+}
+
+.framework-overview-card p {
+  margin-top: 8px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.framework-lines-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 15px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #2c2720, #1d1a16);
+  color: var(--cream);
+}
+
+.framework-lines-row > span {
+  color: var(--accent-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.framework-lines-row > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+}
+
+.framework-lines-row > div strong {
+  color: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.framework-lines-row small {
+  margin-left: auto;
+  color: rgba(255, 248, 236, 0.55);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   Create start page
+   ========================================================= */
+.create-start-page {
+  background:
+    radial-gradient(circle at 80% 8%, rgba(188, 90, 59, 0.07), transparent 28%),
+    var(--paper);
+}
+
+.create-start-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 470px;
+  gap: 60px;
+  align-items: center;
+  padding: 66px 0 56px;
+}
+
+.create-start-copy h1 {
+  margin-top: 24px;
+  font-size: clamp(48px, 6vw, 80px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.create-start-lead {
+  max-width: 610px;
+  margin-top: 26px;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.95;
+}
+
+.create-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.create-start-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 24px;
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.create-start-points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.create-start-points svg {
+  color: var(--sage);
+}
+
+.worksheet-map-card {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: rgba(255, 253, 248, 0.8);
+  box-shadow: var(--shadow-md);
+}
+
+.worksheet-map-card > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.worksheet-map-card h2 {
+  margin-top: 7px;
+  font-size: 25px;
+}
+
+.worksheet-map-groups {
+  display: grid;
+  gap: 15px;
+  margin-top: 22px;
+}
+
+.worksheet-map-group-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.worksheet-map-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.worksheet-map-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--cream);
+  color: var(--ink-soft);
+  font-family: var(--font-serif);
+  font-size: 13px;
+}
+
+.worksheet-map-chip em {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-style: normal;
+}
+
+.worksheet-map-chip.line {
+  border-style: dashed;
+  background: var(--paper-soft);
+}
+
+.worksheet-map-note {
+  display: flex;
+  gap: 9px;
+  margin-top: 20px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.worksheet-map-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.worksheet-map-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+.worksheet-map-steps div {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.worksheet-map-steps i {
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.create-start-footer {
+  padding-top: 6px;
+  padding-bottom: 36px;
+}
+
+/* =========================================================
+   Worksheet page
+   ========================================================= */
+.worksheet-page {
+  background:
+    radial-gradient(circle at 82% 0%, rgba(188, 90, 59, 0.06), transparent 27%),
+    var(--paper);
+}
+
+.worksheet-shell {
+  padding-top: 24px;
+  padding-bottom: 80px;
+}
+
+.worksheet-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 2px 0;
+}
+
+.worksheet-topline-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.worksheet-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 36px;
+  padding: 34px 0 28px;
+}
+
+.worksheet-heading > div:first-child {
+  max-width: 760px;
+}
+
+.worksheet-heading h1 {
+  margin-top: 14px;
+  font-size: clamp(33px, 4.2vw, 54px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
+.worksheet-heading p {
+  max-width: 700px;
+  margin-top: 16px;
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 1.9;
+}
+
+.worksheet-heading-progress {
+  flex: 0 0 220px;
+  padding-bottom: 4px;
+}
+
+.worksheet-heading-progress > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--ink-muted);
+  font-size: 11.5px;
+}
+
+.worksheet-heading-progress strong {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.worksheet-progress-track {
+  height: 4px;
+  margin-top: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--paper-deep);
+}
+
+.worksheet-progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--gold));
+  transition: width 0.3s ease;
+}
+
+.worksheet-heading-progress small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.worksheet-confirmed-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 22px;
+  padding: 12px 16px;
+  border: 1px solid rgba(95, 116, 95, 0.22);
+  border-radius: 14px;
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.worksheet-confirmed-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.worksheet-layout {
+  display: grid;
+  grid-template-columns: 218px minmax(0, 1fr) 322px;
+  gap: 24px;
+  align-items: start;
+}
+
+.worksheet-nav-card {
+  position: sticky;
+  top: calc(var(--flow-header-height) + 20px);
+  display: grid;
+  gap: 15px;
+  max-height: calc(100dvh - var(--flow-header-height) - 38px);
+  padding: 18px 13px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255, 253, 248, 0.7);
+  box-shadow: var(--shadow-xs);
+}
+
+.worksheet-nav-title {
+  padding: 0 6px;
+}
+
+.worksheet-nav-title strong {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.worksheet-nav-group {
+  display: grid;
+  gap: 4px;
+}
+
+.worksheet-nav-group-label {
+  padding: 4px 7px 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.worksheet-nav-group nav {
+  display: grid;
+  gap: 2px;
+}
+
+.worksheet-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 9px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  text-align: left;
+  transition: 0.2s ease;
+}
+
+.worksheet-nav-item:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.worksheet-nav-item.active {
+  background: var(--cream);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+.worksheet-nav-number {
+  flex: 0 0 19px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.worksheet-nav-item.active .worksheet-nav-number {
+  color: var(--accent);
+}
+
+.worksheet-nav-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.worksheet-nav-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 24px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.worksheet-nav-status.complete {
+  color: var(--sage);
+}
+
+.worksheet-nav-note {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 11px 9px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.worksheet-nav-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.worksheet-content {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+}
+
+.worksheet-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 3px;
+}
+
+.worksheet-section-number {
+  padding-top: 3px;
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-style: italic;
+}
+
+.worksheet-section-heading h2 {
+  font-size: 26px;
+}
+
+.worksheet-section-heading p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.72;
+}
+
+.worksheet-question-card {
+  padding: 14px 18px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 14px 14px 0;
+  background: rgba(255, 253, 248, 0.65);
+}
+
+.worksheet-question-card span {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.worksheet-question-card p {
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.worksheet-section-card {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: rgba(255, 253, 248, 0.78);
+  box-shadow: var(--shadow-xs);
+}
+
+.worksheet-section-footnote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.worksheet-section-footnote svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.worksheet-section-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--sage-deep);
+}
+
+.worksheet-bottom-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(251, 247, 239, 0.94);
+  box-shadow: var(--shadow-md);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.worksheet-step-nav,
+.worksheet-final-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.worksheet-bottom-bar .btn {
+  padding: 9px 13px;
+  font-size: 12px;
+}
+
+.worksheet-ai {
+  position: sticky;
+  top: calc(var(--flow-header-height) + 20px);
+  display: grid;
+  gap: 13px;
+  max-height: calc(100dvh - var(--flow-header-height) - 38px);
+  overflow-y: auto;
+}
+
+.worksheet-ai-card {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fbf7ef 0%, #f2e9dc 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.worksheet-ai-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.worksheet-ai-head h2 {
+  margin-top: 6px;
+  font-size: 24px;
+}
+
+.worksheet-ai-intro {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+.worksheet-ai-question {
+  display: grid;
+  gap: 4px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.64);
+}
+
+.worksheet-ai-question span {
+  color: var(--muted);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+.worksheet-ai-question strong {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.worksheet-ai-question p {
+  margin-top: 2px;
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+
+.worksheet-ai-check {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 12.5px;
+}
+
+.worksheet-ai-feedback {
+  display: grid;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.72);
+}
+
+.worksheet-ai-feedback.ok {
+  border-color: rgba(95, 116, 95, 0.24);
+  background: rgba(228, 235, 225, 0.65);
+}
+
+.worksheet-ai-feedback.gap {
+  border-color: rgba(181, 138, 83, 0.28);
+  background: rgba(247, 234, 209, 0.68);
+}
+
+.worksheet-ai-feedback-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.worksheet-ai-feedback > p {
+  color: var(--ink-muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.worksheet-ai-followup {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.worksheet-ai-followup span {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.worksheet-ai-followup p {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.worksheet-ai-empty {
+  padding: 13px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.worksheet-ai-summary {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.worksheet-ai-summary .btn {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 12.5px;
+}
+
+.worksheet-ai-summary small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.worksheet-ai-quote {
+  margin: 0;
+  padding: 8px 8px 0;
+  color: var(--muted);
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+.missing-list {
+  display: grid;
+  gap: 8px;
+}
+
+.missing-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 253, 248, 0.6);
+  color: var(--ink-muted);
+  text-align: left;
+  transition: 0.2s ease;
+}
+
+.missing-list button:hover {
+  border-color: rgba(153, 67, 43, 0.28);
+  background: var(--accent-pale);
+}
+
+.missing-list strong {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.missing-list small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+/* =========================================================
+   Story outline summary modal
+   ========================================================= */
+.summary-missing {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(181, 138, 83, 0.24);
+  border-radius: 14px;
+  background: var(--amber-soft);
+  color: #725327;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.summary-missing svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.summary-missing strong {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.summary-missing p {
+  margin-top: 3px;
+}
+
+.summary-lead {
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 14px 14px 0;
+  background: var(--paper);
+}
+
+.summary-lead p {
+  margin-top: 8px;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.65;
+}
+
+.summary-synopsis {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.6);
+}
+
+.summary-synopsis p {
+  margin-top: 8px;
+  color: var(--ink-muted);
+  font-size: 13.5px;
+  line-height: 1.9;
+}
+
+.summary-sections {
+  display: grid;
+  gap: 14px;
+}
+
+.summary-section {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 253, 248, 0.5);
+}
+
+.summary-section h3 {
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+.summary-section dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.summary-section dl div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.summary-section dt {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.summary-section dd {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.summary-complete {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+  color: var(--sage-deep);
+  font-size: 12.5px;
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 1120px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-art {
+    display: none;
+  }
+
+  .hero-copy {
+    max-width: 760px;
+  }
+
+  .create-start-shell {
+    grid-template-columns: 1fr;
+    gap: 38px;
+    padding-top: 48px;
+  }
+
+  .worksheet-map-card {
+    max-width: 560px;
+  }
+
+  .worksheet-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .worksheet-ai {
+    position: static;
+    grid-column: 2;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .worksheet-ai-quote {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .framework-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .framework-lines-row small {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .field-grid.three {
+    grid-template-columns: 1fr;
+  }
+
+  .worksheet-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .worksheet-nav-card,
+  .worksheet-ai {
+    position: static;
+    grid-column: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .worksheet-nav-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+    overflow: visible;
+    white-space: normal;
+  }
+
+  .worksheet-nav-title,
+  .worksheet-nav-note,
+  .worksheet-nav-group-label {
+    display: none;
+  }
+
+  .worksheet-nav-group {
+    display: inline-flex;
+    margin-right: 0;
+  }
+
+  .worksheet-nav-group nav {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .worksheet-nav-item {
+    display: inline-flex;
+    width: auto;
+    padding: 7px 10px;
+  }
+
+  .worksheet-nav-label {
+    flex: none;
+  }
+
+  .worksheet-bottom-bar {
+    position: static;
+  }
+
+  .worksheet-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .worksheet-heading-progress {
+    width: 100%;
+    flex-basis: auto;
+  }
+
+  .worksheet-topline {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 720px) {
+  .hero-cta-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .hero-cta-row .btn {
+    width: 100%;
+  }
+
+  .create-start-copy h1 {
+    font-size: clamp(42px, 12vw, 56px);
+  }
+
+  .create-start-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .create-start-actions .btn {
+    width: 100%;
+  }
+
+  .create-start-points {
+    gap: 7px 13px;
+  }
+
+  .worksheet-map-card {
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  .framework-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .worksheet-shell {
+    padding-top: 16px;
+    padding-bottom: 60px;
+  }
+
+  .worksheet-heading {
+    padding: 24px 0 22px;
+  }
+
+  .worksheet-heading h1 {
+    font-size: clamp(30px, 8.4vw, 42px);
+  }
+
+  .worksheet-section-card {
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .worksheet-section-heading h2 {
+    font-size: 23px;
+  }
+
+  .worksheet-question-card p {
+    font-size: 16px;
+  }
+
+  .worksheet-bottom-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .worksheet-step-nav,
+  .worksheet-final-actions {
+    width: 100%;
+  }
+
+  .worksheet-step-nav .btn,
+  .worksheet-final-actions .btn {
+    flex: 1;
+  }
+
+  .worksheet-ai-card {
+    padding: 16px;
+  }
+
+  .summary-section dl div {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 600px) {
+  .story-sheet-card {
+    width: 350px;
+  }
+
+  .hero-copy h1 {
+    font-size: 40px;
+  }
+}

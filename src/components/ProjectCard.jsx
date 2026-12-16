@@ -9,6 +9,7 @@ import {
   projectStatus,
   truncate,
 } from '../lib/project';
+import { compileBlueprint, getProtagonist } from '../lib/framework';
 
 export default function ProjectCard({ project, onDelete }) {
   const status = projectStatus(project);
@@ -17,14 +18,18 @@ export default function ProjectCard({ project, onDelete }) {
     (total, chapter) => total + countCharacters(chapter.content),
     0,
   );
-  const title = project.bible?.title || project.proposedBible?.title || project.title;
+  const compiled = compileBlueprint(project.bible);
+  const protagonist = getProtagonist(project.bible);
+  const title = compiled.title || project.title || '未命名故事';
   const logline =
-    project.bible?.logline ||
-    project.proposedBible?.logline ||
-    project.seed?.idea ||
-    '一个还没有被说出口的念头。';
+    compiled.logline ||
+    compiled.cause?.trigger ||
+    compiled.synopsis ||
+    (protagonist?.name
+      ? `${protagonist.name}的故事还在骨架里，下一格留给你来写。`
+      : '一张还没有填完的六格工作纸。');
   const confirmed = project.bible?.status === 'confirmed';
-  const actionLabel = confirmed ? '继续创作' : project.proposedBible ? '查看设定' : '继续探索';
+  const actionLabel = confirmed ? '继续创作' : '继续拆解';
 
   return (
     <article className={`project-card tone-${tone}`}>
@@ -47,9 +52,7 @@ export default function ProjectCard({ project, onDelete }) {
             <BookOpen size={14} aria-hidden="true" />
             {confirmed
               ? `${project.chapters.length} 章 · ${totalWords.toLocaleString('zh-CN')} 字`
-              : project.proposedBible
-                ? '故事设定待确认'
-                : '故事还在发芽'}
+              : '六格骨架拆解中'}
           </span>
           <span>更新于 {formatRelativeTime(project.updatedAt)}</span>
         </div>

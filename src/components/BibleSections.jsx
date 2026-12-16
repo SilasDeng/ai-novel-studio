@@ -12,11 +12,17 @@ export function TextField({
   maxLength,
   rows = 3,
   className = '',
+  required = false,
 }) {
   return (
     <label className={`field ${className}`}>
       <span className="field-label">
         {label}
+        {required && (
+          <em className="required-mark" aria-label="必填">
+            *
+          </em>
+        )}
         {hint && <small>{hint}</small>}
       </span>
       {multiline ? (
@@ -100,88 +106,6 @@ export function StringListEditor({
   );
 }
 
-export function CoreFields({ value, onChange }) {
-  return (
-    <div className="field-stack">
-      <div className="field-grid two">
-        <TextField
-          label="作品名称"
-          value={value.title}
-          onChange={(next) => onChange({ title: next })}
-          placeholder="给这个故事起一个名字"
-          maxLength={80}
-        />
-        <TextField
-          label="题材 / 类型"
-          value={value.genre}
-          onChange={(next) => onChange({ genre: next })}
-          placeholder="例如：科幻 / 悬疑"
-          maxLength={60}
-        />
-      </div>
-      <TextField
-        label="文风偏好"
-        hint="你希望读起来是什么质感？"
-        value={value.style}
-        onChange={(next) => onChange({ style: next })}
-        placeholder="例如：克制、潮湿、留有回味的文学悬疑"
-        maxLength={160}
-      />
-      <TextField
-        label="一句话故事"
-        hint="它应该让人想立刻往下读。"
-        value={value.logline}
-        onChange={(next) => onChange({ logline: next })}
-        placeholder="用一句话说清主角、处境和最重要的那个转折"
-        multiline
-        maxLength={320}
-      />
-      <TextField
-        label="故事简介"
-        value={value.synopsis}
-        onChange={(next) => onChange({ synopsis: next })}
-        placeholder="故事从哪里开始，主角会遇到什么，最后要面对什么？"
-        multiline
-        maxLength={2000}
-      />
-      <div className="field-grid two">
-        <TextField
-          label="主题 / 核心命题"
-          value={value.theme}
-          onChange={(next) => onChange({ theme: next })}
-          placeholder="这个故事真正想谈论的是什么？"
-          multiline
-          maxLength={400}
-        />
-        <TextField
-          label="核心冲突"
-          value={value.coreConflict}
-          onChange={(next) => onChange({ coreConflict: next })}
-          placeholder="主角想要的东西，被什么挡住了？"
-          multiline
-          maxLength={600}
-        />
-      </div>
-    </div>
-  );
-}
-
-export function WorldFields({ value, onChange }) {
-  return (
-    <div className="field-stack">
-      <StringListEditor
-        label="世界规则"
-        hint="只写会真正影响故事的规则，不必事无巨细。"
-        items={value.worldRules || []}
-        onChange={(next) => onChange({ worldRules: next })}
-        addLabel="添加一条世界规则"
-        placeholder="这个世界里，有什么规则不能随便打破？"
-        itemLabel="世界规则"
-      />
-    </div>
-  );
-}
-
 export function CharacterFields({ value, onChange }) {
   const characters = value.characters || [];
 
@@ -208,8 +132,13 @@ export function CharacterFields({ value, onChange }) {
           identity: '',
           personality: '',
           desire: '',
+          need: '',
+          wound: '',
+          flaw: '',
+          bottomLine: '',
           secret: '',
           arc: '',
+          voice: '',
         },
       ],
     });
@@ -232,6 +161,7 @@ export function CharacterFields({ value, onChange }) {
                     onChange={(next) => updateCharacter(index, { name: next })}
                     placeholder="人物姓名"
                     maxLength={30}
+                    required
                   />
                   <TextField
                     label="角色定位"
@@ -267,10 +197,44 @@ export function CharacterFields({ value, onChange }) {
                 />
                 <TextField
                   label="想要什么"
+                  hint="他/她以为自己想要的"
                   value={character.desire}
                   onChange={(next) => updateCharacter(index, { desire: next })}
                   placeholder="推动人物行动的目标"
                   maxLength={200}
+                  required
+                />
+                <TextField
+                  label="真正需要什么"
+                  hint="他/她其实缺失的"
+                  value={character.need}
+                  onChange={(next) => updateCharacter(index, { need: next })}
+                  placeholder="比表面欲望更深一层的东西"
+                  maxLength={200}
+                  required
+                />
+                <TextField
+                  label="创伤 / 过去"
+                  value={character.wound}
+                  onChange={(next) => updateCharacter(index, { wound: next })}
+                  placeholder="过去发生过什么，让他/她变成了现在这样"
+                  maxLength={200}
+                />
+                <TextField
+                  label="缺陷"
+                  value={character.flaw}
+                  onChange={(next) => updateCharacter(index, { flaw: next })}
+                  placeholder="最容易让他/她做错选择的弱点"
+                  maxLength={200}
+                />
+                <TextField
+                  label="底线"
+                  hint="什么情况下会背叛自己的原则？"
+                  value={character.bottomLine}
+                  onChange={(next) => updateCharacter(index, { bottomLine: next })}
+                  placeholder="他/她绝对不会跨越的那条线"
+                  maxLength={200}
+                  required
                 />
                 <TextField
                   label="隐瞒什么"
@@ -279,16 +243,21 @@ export function CharacterFields({ value, onChange }) {
                   placeholder="暂时不能让别人知道的秘密"
                   maxLength={200}
                 />
+                <TextField
+                  label="说话方式"
+                  value={character.voice}
+                  onChange={(next) => updateCharacter(index, { voice: next })}
+                  placeholder="口头禅、语速、用词习惯或沉默的方式"
+                  maxLength={200}
+                />
+                <TextField
+                  label="人物弧线"
+                  value={character.arc}
+                  onChange={(next) => updateCharacter(index, { arc: next })}
+                  placeholder="从故事开始到结束，他/她会变成什么样"
+                  maxLength={300}
+                />
               </div>
-              <TextField
-                label="人物弧线"
-                hint="从这个故事开始到结束，他/她会发生什么变化？"
-                value={character.arc}
-                onChange={(next) => updateCharacter(index, { arc: next })}
-                placeholder="人物会如何改变，或者如何暴露真实的自己"
-                multiline
-                maxLength={500}
-              />
             </article>
           ))}
         </div>
@@ -412,124 +381,6 @@ export function RelationshipFields({ value, onChange }) {
         <Plus size={15} aria-hidden="true" />
         添加人物关系
       </button>
-    </div>
-  );
-}
-
-export function OutlineFields({ value, onChange }) {
-  const outline = value.outline || { main: '', progress: '', chapters: [] };
-  const chapters = outline.chapters || [];
-
-  const updateOutline = (patch) => onChange({ outline: { ...outline, ...patch } });
-
-  const updateChapter = (index, patch) => {
-    updateOutline({
-      chapters: chapters.map((chapter, current) =>
-        current === index ? { ...chapter, ...patch } : chapter,
-      ),
-    });
-  };
-
-  return (
-    <div className="field-stack">
-      <TextField
-        label="主线"
-        value={outline.main}
-        onChange={(next) => updateOutline({ main: next })}
-        placeholder="用一段话概括故事的主线走向"
-        multiline
-        maxLength={1200}
-      />
-      <TextField
-        label="当前进度"
-        value={outline.progress}
-        onChange={(next) => updateOutline({ progress: next })}
-        placeholder="故事目前写到了哪里？"
-        multiline
-        maxLength={500}
-      />
-      <div className="list-editor">
-        <div className="field-label">
-          章节规划
-          <small>大纲不是命令，写的时候随时可以改。</small>
-        </div>
-        {chapters.length ? (
-          <div className="outline-edit-list">
-            {chapters.map((chapter, index) => (
-              <article className="outline-edit-row" key={chapter.id}>
-                <div className="outline-edit-head">
-                  <span className="outline-chapter-index">第 {index + 1} 章</span>
-                  <button
-                    type="button"
-                    className="icon-button subtle"
-                    aria-label={`删除章节规划 ${index + 1}`}
-                    onClick={() => updateOutline({ chapters: chapters.filter((_, current) => current !== index) })}
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-                <TextField
-                  label="章节标题"
-                  value={chapter.title}
-                  onChange={(next) => updateChapter(index, { title: next })}
-                  placeholder="这一章叫什么？"
-                  maxLength={80}
-                />
-                <TextField
-                  label="这一章要发生什么"
-                  value={chapter.summary}
-                  onChange={(next) => updateChapter(index, { summary: next })}
-                  placeholder="用一个或两个关键事件概括这一章"
-                  multiline
-                  maxLength={500}
-                />
-              </article>
-            ))}
-          </div>
-        ) : (
-          <p className="list-editor-empty">还没有章节规划。你可以先写一个模糊的方向，之后再补。</p>
-        )}
-        <button
-          type="button"
-          className="add-row-button"
-          onClick={() =>
-            updateOutline({
-              chapters: [
-                ...chapters,
-                { id: uid('plan'), title: '', summary: '' },
-              ],
-            })
-          }
-        >
-          <Plus size={15} aria-hidden="true" />
-          添加章节规划
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function NotesFields({ value, onChange }) {
-  return (
-    <div className="field-stack">
-      <StringListEditor
-        label="你的明确要求"
-        hint="这些是从对话里留下的，也可能是你刚刚补上的。"
-        items={value.requirements || []}
-        onChange={(next) => onChange({ requirements: next })}
-        addLabel="添加一条要求"
-        placeholder="你希望故事始终遵守什么？"
-        itemLabel="要求"
-      />
-      <StringListEditor
-        label="待确认问题"
-        hint="不需要现在回答，但它们会影响后续章节。"
-        items={value.openQuestions || []}
-        onChange={(next) => onChange({ openQuestions: next })}
-        addLabel="添加一个问题"
-        placeholder="还有什么问题还没有答案？"
-        itemLabel="开放问题"
-      />
     </div>
   );
 }

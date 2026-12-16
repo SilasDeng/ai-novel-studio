@@ -1,92 +1,45 @@
-import { useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  AlertCircle,
   ArrowLeft,
   ArrowRight,
-  BookOpenCheck,
   Check,
+  CheckCircle2,
   Info,
+  LoaderCircle,
+  MessageCircleQuestion,
   Sparkles,
-  Trash2,
 } from 'lucide-react';
+import BlueprintSummaryModal from '../components/BlueprintSummaryModal';
 import EmptyState from '../components/EmptyState';
 import FlowHeader from '../components/FlowHeader';
+import FrameworkSectionFields from '../components/FrameworkFields';
 import Modal from '../components/Modal';
-import {
-  CharacterFields,
-  CoreFields,
-  NotesFields,
-  OutlineFields,
-  RelationshipFields,
-  WorldFields,
-} from '../components/BibleSections';
 import { useProjects } from '../contexts/ProjectContext';
 import { useToast } from '../contexts/ToastContext';
 import {
-  createChapter,
-  deepClone,
-  normalizeBible,
-  nowIso,
-  uid,
-} from '../lib/project';
+  buildCheckFeedback,
+  buildBlueprintOverview,
+  compileBlueprint,
+  FRAMEWORK_GROUPS,
+  FRAMEWORK_SECTIONS,
+  getFrameworkProgress,
+  getMissingRequirements,
+  sectionById,
+} from '../lib/framework';
+import { createChapter, nowIso, uid } from '../lib/project';
 
-const SECTIONS = [
-  {
-    id: 'core',
-    number: '01',
-    label: '故事核心',
-    title: '故事核心',
-    description: '先把名字、类型、气质和一句话故事定下来。',
-  },
-  {
-    id: 'world',
-    number: '02',
-    label: '世界规则',
-    title: '世界规则',
-    description: '规则不需要多，但必须是会在故事里真正起作用的规则。',
-  },
-  {
-    id: 'characters',
-    number: '03',
-    label: '人物',
-    title: '人物',
-    description: '想要什么、隐瞒什么，决定了一个人在压力下会怎么选择。',
-  },
-  {
-    id: 'relationships',
-    number: '04',
-    label: '人物关系',
-    title: '人物关系',
-    description: '谁和谁站在一起，谁又在什么事上不能退让。',
-  },
-  {
-    id: 'outline',
-    number: '05',
-    label: '故事大纲',
-    title: '故事大纲',
-    description: '这是路线图，不是轨道。写到一半想改，随时可以回来。',
-  },
-  {
-    id: 'notes',
-    number: '06',
-    label: '要求与问题',
-    title: '要求与待确认问题',
-    description: '保留你明确说过的话，也别怕留下还没有答案的问题。',
-  },
-];
-
-function MissingDraft() {
+function MissingProject() {
   return (
     <div className="result-page">
-      <FlowHeader stage={2} title="故事设定" />
+      <FlowHeader stage={1} title="未找到作品" />
       <main className="container page-shell">
         <EmptyState
-          title="还没有可以确认的故事初稿"
-          description="先回到探索对话，让 AI 根据你们的聊天整理一份初稿吧。"
+          title="这部作品没有找到"
+          description="它可能已经被删除，或者这个浏览器里还没有保存过它。"
           action={
-            <Link to="/create" className="btn btn-primary">
-              开始一个新故事
+            <Link to="/works" className="btn btn-primary">
+              返回我的作品
             </Link>
           }
         />
@@ -97,85 +50,110 @@ function MissingDraft() {
 
 export default function SetupPage() {
   const { projectId } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { getProject, updateProject } = useProjects();
   const { push } = useToast();
   const project = getProject(projectId);
-  const draft = project?.proposedBible || null;
-  const [activeSection, setActiveSection] = useState('core');
-  const [titleError, setTitleError] = useState(false);
-  const [abandonOpen, setAbandonOpen] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
-  if (!project) {
-    return (
-      <div className="result-page">
-        <FlowHeader stage={2} title="未找到作品" />
-        <main className="container page-shell">
-          <EmptyState
-            title="这部作品没有找到"
-            description="它可能已经被删除，或者这个浏览器里还没有保存过它。"
-            action={
-              <Link to="/works" className="btn btn-primary">
-                返回我的作品
-              </Link>
-            }
-          />
-        </main>
-      </div>
-    );
-  }
+  const [activeSection, setActiveSection] = useState(
+    () => location.state?.section || 'card',
+  );
+  const [feedbackMap, setFeedbackMap] = useState({});
+  const [checkingSection, setCheckingSection] = useState(null);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [missingOpen, setMissingOpen] = useState(false);
 
-  if (project.bible?.status === 'confirmed') {
-    return <Navigate to={`/story/${project.id}/write`} replace />;
-  }
+  const bible = project?.bible;
+  const confirmed = bible?.status === 'confirmed';
 
-  if (!draft) return <MissingDraft />;
+  const progress = useMemo(
+    () => (bible ? getFrameworkProgress(bible) : { filled: 0, total: 0, percent: 0, progress: {} }),
+    [bible],
+  );
+  const missing = useMemo(() => (bible ? getMissingRequirements(bible) : []), [bible]);
+  const overview = useMemo(
+    () => (bible ? buildBlueprintOverview(bible) : null),
+    [bible],
+  );
 
-  function updateDraft(patch) {
-    updateProject(project.id, (current) =>
-      current
-        ? {
-            ...current,
-            proposedBible: { ...current.proposedBible, ...patch },
-          }
-        : current,
-    );
-    if (patch.title !== undefined && titleError) setTitleError(false);
-  }
+  if (!project) return <MissingProject />;
 
-  function jumpTo(sectionId) {
-    setActiveSection(sectionId);
-    const node = document.getElementById(`setup-${sectionId}`);
-    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  const section = sectionById(activeSection);
+  const sectionProgress = progress.progress[activeSection];
+  const sectionIndex = FRAMEWORK_SECTIONS.findIndex((item) => item.id === activeSection);
+  const previousSection = FRAMEWORK_SECTIONS[sectionIndex - 1] || null;
+  const nextSection = FRAMEWORK_SECTIONS[sectionIndex + 1] || null;
+  const feedback = feedbackMap[activeSection];
 
-  function handleConfirm() {
-    if (!draft.title.trim()) {
-      setTitleError(true);
-      setActiveSection('core');
-      jumpTo('core');
-      push('先给故事起个名字，再确认设定。', { tone: 'error' });
-      return;
-    }
-    setConfirmOpen(true);
-  }
-
-  function confirmStoryBible() {
-    const bible = normalizeBible({
-      ...deepClone(draft),
-      title: draft.title.trim(),
-      status: 'confirmed',
-    });
-    setConfirmOpen(false);
+  function updateBible(patch) {
     updateProject(project.id, (current) => {
       if (!current) return current;
+      return {
+        ...current,
+        title: patch.title !== undefined ? patch.title || '未命名故事' : current.title,
+        bible: { ...current.bible, ...patch },
+      };
+    });
+    setFeedbackMap((current) => {
+      if (!current[activeSection]) return current;
+      const next = { ...current };
+      delete next[activeSection];
+      return next;
+    });
+  }
+
+  function selectSection(sectionId) {
+    setActiveSection(sectionId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function checkCurrentSection() {
+    if (!section) return;
+    const target = activeSection;
+    setCheckingSection(target);
+    window.setTimeout(() => {
+      setFeedbackMap((current) => ({
+        ...current,
+        [target]: buildCheckFeedback(project.bible, target),
+      }));
+      setCheckingSection((current) => (current === target ? null : current));
+    }, 560);
+  }
+
+  function requestSummary() {
+    setSummaryOpen(true);
+  }
+
+  function requestConfirm() {
+    if (missing.length) {
+      setMissingOpen(true);
+      return;
+    }
+    setSummaryOpen(true);
+  }
+
+  function finishWorksheet() {
+    const alreadyConfirmed = project.bible.status === 'confirmed';
+    const compiled = compileBlueprint(project.bible);
+    const title = compiled.title?.trim() || project.title || '未命名故事';
+
+    updateProject(project.id, (current) => {
+      if (!current) return current;
+      if (alreadyConfirmed) {
+        return {
+          ...current,
+          title,
+          bible: compiled,
+        };
+      }
+      const bibleToSave = { ...compiled, title, status: 'confirmed' };
       let chapters = current.chapters;
       if (!chapters.length) {
         chapters = [
           createChapter({
             number: 1,
-            title: bible.outline.chapters[0]?.title || '第一章',
+            title: bibleToSave.outline?.chapters?.[0]?.title || '第一章',
           }),
         ];
       }
@@ -186,16 +164,8 @@ export default function SetupPage() {
         : chapters[0].id;
       return {
         ...current,
-        title: bible.title,
-        bible,
-        proposedBible: null,
-        proposalAccepted: true,
-        preferences: {
-          ...current.preferences,
-          genre: bible.genre,
-          style: bible.style,
-          requirements: bible.requirements,
-        },
+        title,
+        bible: bibleToSave,
         chapters,
         currentChapterId,
         assistantMessages: [
@@ -204,320 +174,305 @@ export default function SetupPage() {
             id: uid('msg'),
             role: 'assistant',
             content:
-              '设定已确认。接下来写正文时，我会使用这份故事资料、当前大纲和章节记忆。你可以让我续写第一章，也可以先自己写一段。',
+              '故事骨架已确认。接下来写正文时，我会使用你写下的时间、地点、人物、起因、经过、结果与三条贯穿线。你可以让我续写第一章，也可以先自己写一段。',
             createdAt: nowIso(),
           },
         ],
       };
     });
-    push('故事设定已确认，现在可以开始写第一章了。', { tone: 'success' });
+    setSummaryOpen(false);
+    push(
+      alreadyConfirmed ? '故事骨架已更新，正在返回工作台。' : '故事骨架已确认，可以开始写第一章了。',
+      { tone: 'success' },
+    );
     navigate(`/story/${project.id}/write`);
   }
 
-  function abandonDraft() {
-    const rejected = {
-      title: draft.title || '未命名初稿',
-      logline: draft.logline || '',
-      rejectedAt: nowIso(),
-    };
-    setAbandonOpen(false);
-    updateProject(project.id, (current) =>
-      current
-        ? {
-            ...current,
-            seed: {
-              ...current.seed,
-              rejectedDirections: [
-                ...(current.seed.rejectedDirections || []),
-                rejected,
-              ],
-            },
-            proposedBible: null,
-            proposalAccepted: false,
-            exploreMessages: [
-              ...current.exploreMessages,
-              {
-                id: uid('msg'),
-                role: 'assistant',
-                content:
-                  '好，这份初稿先不采用。我已经把它放进“已排除的方向”，它不会写入正式故事资料。我们可以接着刚才的对话，重新找一条路。',
-                createdAt: nowIso(),
-              },
-            ],
-          }
-        : current,
-    );
-    push('已放弃这份初稿；它没有写进正式故事资料。', { tone: 'info' });
-    navigate(`/story/${project.id}/explore`);
+  function jumpToMissing(item) {
+    setMissingOpen(false);
+    selectSection(item.section);
   }
 
-  const sectionCounts = {
-    world: draft.worldRules?.length || 0,
-    characters: draft.characters?.length || 0,
-    relationships: draft.relationships?.length || 0,
-    outline: draft.outline?.chapters?.length || 0,
-    notes: (draft.requirements?.length || 0) + (draft.openQuestions?.length || 0),
-  };
-
   return (
-    <div className="result-page setup-page">
-      <FlowHeader stage={2} title={draft.title || '故事设定'} />
+    <div className="result-page worksheet-page">
+      <FlowHeader stage={1} title={bible.title || project.title || '未命名故事'} />
 
-      <main className="container setup-shell">
-        <div className="setup-topline">
-          <Link to={`/story/${project.id}/explore`} className="inline-link">
+      <main className="container worksheet-shell">
+        <div className="worksheet-topline">
+          <Link to="/works" className="inline-link">
             <ArrowLeft size={15} aria-hidden="true" />
-            回到探索对话
+            我的作品
           </Link>
-          <span className="setup-topline-note">
-            <Sparkles size={14} aria-hidden="true" />
-            你正在检查一份 AI 初稿
+          <span className="worksheet-topline-note">
+            {confirmed ? '已确认故事骨架 · 修改即时生效' : '六格工作纸 · 尚未确认'}
           </span>
         </div>
 
-        <header className="setup-heading">
+        <header className="worksheet-heading">
           <div>
-            <span className="eyebrow">STORY BIBLE · DRAFT</span>
-            <h1>把故事世界的骨架，握在自己手里。</h1>
+            <span className="eyebrow">STORY WORKSHEET</span>
+            <h1>把故事拆成你能回答的问题。</h1>
             <p>
-              AI 已经把你们的对话收拢成一份初稿。它还不是正式设定——每一栏都可以改，
-              只有你确认之后，后续创作才会使用它。
+              AI 把小说拆成时间、地点、人物、起因、经过、结果六格，再用主题、叙事、语言三条线贯穿。
+              每个问题都由你亲手回答，系统只负责追问、检查与整理。
             </p>
+          </div>
+          <div className="worksheet-heading-progress">
+            <div>
+              <span>核心问题进度</span>
+              <strong>
+                {progress.filled} / {progress.total}
+              </strong>
+            </div>
+            <div className="worksheet-progress-track" aria-hidden="true">
+              <i style={{ width: `${progress.percent}%` }} />
+            </div>
+            <small>{progress.percent}% · 带 * 的是确认前必答项</small>
           </div>
         </header>
 
-        <div className="setup-layout">
-          <aside className="setup-aside">
-            <div className="setup-aside-card">
-              <div className="setup-aside-status">
-                <span className="draft-dot" aria-hidden="true" />
-                尚未确认
+        {confirmed && (
+          <div className="worksheet-confirmed-banner">
+            <CheckCircle2 size={16} aria-hidden="true" />
+            <p>
+              你正在修改已经确认的故事骨架。这里的改动会自动保存，并从下一段生成开始生效；
+              已经写好的正文不会被自动改写。
+            </p>
+          </div>
+        )}
+
+        <div className="worksheet-layout">
+          <aside className="worksheet-nav-card">
+            <div className="worksheet-nav-title">
+              <span className="eyebrow">WORKSHEET</span>
+              <strong>故事拆解</strong>
+            </div>
+            {FRAMEWORK_GROUPS.map((group) => (
+              <div className="worksheet-nav-group" key={group.id}>
+                {group.id !== 'card' && (
+                  <span className="worksheet-nav-group-label">{group.label}</span>
+                )}
+                <nav aria-label={group.label}>
+                  {group.sections.map((sectionId) => {
+                    const item = sectionById(sectionId);
+                    const itemProgress = progress.progress[sectionId];
+                    return (
+                      <button
+                        type="button"
+                        key={sectionId}
+                        data-section={sectionId}
+                        className={`worksheet-nav-item ${activeSection === sectionId ? 'active' : ''}`}
+                        onClick={() => selectSection(sectionId)}
+                        aria-current={activeSection === sectionId ? 'step' : undefined}
+                      >
+                        <span className="worksheet-nav-number">{item.number}</span>
+                        <span className="worksheet-nav-label">{item.navLabel}</span>
+                        <span
+                          className={`worksheet-nav-status ${itemProgress?.complete ? 'complete' : ''}`}
+                        >
+                          {itemProgress?.complete ? (
+                            <Check size={13} aria-label="核心内容已填写" />
+                          ) : (
+                            `${itemProgress?.filled || 0}/${itemProgress?.total || 0}`
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
               </div>
-              <h2>初稿结构</h2>
-              <nav className="setup-nav" aria-label="故事设定章节">
-                {SECTIONS.map((section) => (
-                  <button
-                    type="button"
-                    key={section.id}
-                    className={activeSection === section.id ? 'active' : ''}
-                    onClick={() => jumpTo(section.id)}
-                  >
-                    <span>{section.number}</span>
-                    <span>{section.label}</span>
-                    {sectionCounts[section.id] !== undefined && (
-                      <em>{sectionCounts[section.id]}</em>
-                    )}
-                  </button>
-                ))}
-              </nav>
-              <div className="setup-aside-note">
-                <Info size={14} aria-hidden="true" />
-                <p>
-                  确认以后，你仍然可以在工作台里打开“故事资料”修改设定。
-                  修改会从下一段生成开始生效，已经写好的正文不会被自动改动。
-                </p>
-              </div>
-              <div className="setup-aside-actions">
-                <button type="button" className="btn btn-primary" onClick={handleConfirm}>
-                  <Check size={16} aria-hidden="true" />
-                  确认设定，开始创作
-                </button>
-                <button
-                  type="button"
-                  className="inline-link danger-link"
-                  onClick={() => setAbandonOpen(true)}
-                >
-                  <Trash2 size={14} aria-hidden="true" />
-                  放弃这份初稿
-                </button>
-              </div>
+            ))}
+            <div className="worksheet-nav-note">
+              <MessageCircleQuestion size={15} aria-hidden="true" />
+              <p>右上角 AI 会追问缺口，但不会替你选答案或填内容。</p>
             </div>
           </aside>
 
-          <div className="setup-content">
-            <div className="setup-banner">
-              <AlertCircle size={16} aria-hidden="true" />
-              <p>
-                这是 AI 的初稿，不是最终答案。被拒绝或未确认的内容不会进入正文生成。
-                请把每一栏改成你真正认可的样子。
-              </p>
+          <section className="worksheet-content">
+            <div className="worksheet-section-heading">
+              <span className="worksheet-section-number">{section.number}</span>
+              <div>
+                <h2>{section.title}</h2>
+                <p>{section.description}</p>
+              </div>
             </div>
 
-            <section className="setup-section" id="setup-core">
-              <div className="setup-section-heading">
-                <span>{SECTIONS[0].number}</span>
-                <div>
-                  <h2>{SECTIONS[0].title}</h2>
-                  <p>{SECTIONS[0].description}</p>
-                </div>
+            <div className="worksheet-question-card">
+              <span>这一格的核心问题</span>
+              <p>{section.coreQuestion}</p>
+            </div>
+
+            <div className="worksheet-section-card">
+              <FrameworkSectionFields
+                sectionId={section.id}
+                value={bible}
+                onChange={updateBible}
+              />
+            </div>
+
+            <div className="worksheet-section-footnote">
+              <Info size={14} aria-hidden="true" />
+              六格可以跳着写，不需要从头按顺序完成。带 * 的必答项写完后，才能确认故事骨架。
+              {sectionProgress?.complete && (
+                <span className="worksheet-section-done">
+                  <Check size={13} aria-hidden="true" />
+                  这一格的核心内容已填写
+                </span>
+              )}
+            </div>
+
+            <div className="worksheet-bottom-bar">
+              <div className="worksheet-step-nav">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={!previousSection}
+                  onClick={() => previousSection && selectSection(previousSection.id)}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  {previousSection ? previousSection.navLabel : '已到第一格'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={!nextSection}
+                  onClick={() => nextSection && selectSection(nextSection.id)}
+                >
+                  {nextSection ? nextSection.navLabel : '已到最后一格'}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
               </div>
-              <div className="setup-section-card">
-                <CoreFields value={draft} onChange={updateDraft} />
-                {titleError && (
-                  <p className="form-error setup-inline-error" role="alert">
-                    <AlertCircle size={14} aria-hidden="true" />
-                    作品名称不能为空。
-                  </p>
+              <div className="worksheet-final-actions">
+                <button type="button" className="btn btn-secondary btn-small" onClick={requestSummary}>
+                  <Sparkles size={14} aria-hidden="true" />
+                  整理成故事纲要
+                </button>
+                {confirmed ? (
+                  <button type="button" className="btn btn-primary btn-small" onClick={finishWorksheet}>
+                    返回创作工作台
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button type="button" className="btn btn-primary btn-small" onClick={requestConfirm}>
+                    <Check size={15} aria-hidden="true" />
+                    确认拆解，进入创作
+                  </button>
                 )}
-                <div className="field-tip">
-                  <BookOpenCheck size={14} aria-hidden="true" />
-                  <span>提示：一句话故事会帮助后续章节在生成时抓住故事的核心张力。</span>
-                </div>
               </div>
-            </section>
-
-            <section className="setup-section" id="setup-world">
-              <div className="setup-section-heading">
-                <span>{SECTIONS[1].number}</span>
-                <div>
-                  <h2>{SECTIONS[1].title}</h2>
-                  <p>{SECTIONS[1].description}</p>
-                </div>
-              </div>
-              <div className="setup-section-card">
-                <WorldFields value={draft} onChange={updateDraft} />
-              </div>
-            </section>
-
-            <section className="setup-section" id="setup-characters">
-              <div className="setup-section-heading">
-                <span>{SECTIONS[2].number}</span>
-                <div>
-                  <h2>{SECTIONS[2].title}</h2>
-                  <p>{SECTIONS[2].description}</p>
-                </div>
-              </div>
-              <div className="setup-section-card">
-                <CharacterFields value={draft} onChange={updateDraft} />
-              </div>
-            </section>
-
-            <section className="setup-section" id="setup-relationships">
-              <div className="setup-section-heading">
-                <span>{SECTIONS[3].number}</span>
-                <div>
-                  <h2>{SECTIONS[3].title}</h2>
-                  <p>{SECTIONS[3].description}</p>
-                </div>
-              </div>
-              <div className="setup-section-card">
-                <RelationshipFields value={draft} onChange={updateDraft} />
-              </div>
-            </section>
-
-            <section className="setup-section" id="setup-outline">
-              <div className="setup-section-heading">
-                <span>{SECTIONS[4].number}</span>
-                <div>
-                  <h2>{SECTIONS[4].title}</h2>
-                  <p>{SECTIONS[4].description}</p>
-                </div>
-              </div>
-              <div className="setup-section-card">
-                <OutlineFields value={draft} onChange={updateDraft} />
-              </div>
-            </section>
-
-            <section className="setup-section" id="setup-notes">
-              <div className="setup-section-heading">
-                <span>{SECTIONS[5].number}</span>
-                <div>
-                  <h2>{SECTIONS[5].title}</h2>
-                  <p>{SECTIONS[5].description}</p>
-                </div>
-              </div>
-              <div className="setup-section-card">
-                <NotesFields value={draft} onChange={updateDraft} />
-              </div>
-            </section>
-
-            <div className="setup-bottom-actions">
-              <Link to={`/story/${project.id}/explore`} className="btn btn-secondary">
-                <ArrowLeft size={16} aria-hidden="true" />
-                再聊几句
-              </Link>
-              <button type="button" className="btn btn-primary" onClick={handleConfirm}>
-                <Check size={16} aria-hidden="true" />
-                确认设定，进入创作
-                <ArrowRight size={16} aria-hidden="true" />
-              </button>
             </div>
-          </div>
+          </section>
+
+          <aside className="worksheet-ai">
+            <div className="worksheet-ai-card">
+              <header className="worksheet-ai-head">
+                <div>
+                  <span className="eyebrow">AI QUESTIONS</span>
+                  <h2>只问，不代写</h2>
+                </div>
+                <span className="demo-mode-badge">演示</span>
+              </header>
+              <p className="worksheet-ai-intro">
+                我不会给你 A/B/C 选项。你写下自己的想法，我只负责复述、追问、
+                指出缺口和前后矛盾。
+              </p>
+
+              <div className="worksheet-ai-question">
+                <span>当前这一格</span>
+                <strong>{section.navLabel}</strong>
+                <p>{section.coreQuestion}</p>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-secondary worksheet-ai-check"
+                onClick={checkCurrentSection}
+                disabled={checkingSection === activeSection}
+              >
+                {checkingSection === activeSection ? (
+                  <LoaderCircle size={15} className="spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles size={15} aria-hidden="true" />
+                )}
+                {checkingSection === activeSection
+                  ? '正在检查这一格…'
+                  : feedback
+                    ? '重新检查这一格'
+                    : '检查这一格'}
+              </button>
+
+              {feedback ? (
+                <div className={`worksheet-ai-feedback ${feedback.tone}`}>
+                  <div className="worksheet-ai-feedback-head">
+                    <MessageCircleQuestion size={15} aria-hidden="true" />
+                    <span>检查结果</span>
+                  </div>
+                  <p>{feedback.summary}</p>
+                  <div className="worksheet-ai-followup">
+                    <span>接下来可以问自己</span>
+                    <p>{feedback.question}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="worksheet-ai-empty">
+                  写完这一格后，点“检查这一格”。我会先告诉你缺了什么，再追问一个具体问题。
+                </div>
+              )}
+
+              <div className="worksheet-ai-summary">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={requestSummary}
+                >
+                  <Sparkles size={15} aria-hidden="true" />
+                  整理成故事纲要
+                </button>
+                <small>只整理你已经写下的内容，不添加新设定。</small>
+              </div>
+            </div>
+
+            <blockquote className="worksheet-ai-quote">
+              “不是你被动选择，而是你在框架里把自己的想法写清楚。”
+            </blockquote>
+          </aside>
         </div>
       </main>
 
-      {abandonOpen && (
+      {missingOpen && (
         <Modal
-          title="放弃这份初稿？"
-          onClose={() => setAbandonOpen(false)}
-          size="sm"
+          title="先把核心问题写完整"
+          description="这些是确认故事骨架前必须写下的内容。你可以先补其中最想写的一项，其他可以稍后再来。"
+          size="md"
+          onClose={() => setMissingOpen(false)}
           footer={
-            <>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setAbandonOpen(false)}
-              >
-                继续修改
-              </button>
-              <button type="button" className="btn btn-danger" onClick={abandonDraft}>
-                <Trash2 size={15} aria-hidden="true" />
-                放弃初稿
-              </button>
-            </>
+            <button type="button" className="btn btn-secondary" onClick={() => setMissingOpen(false)}>
+              继续填写
+            </button>
           }
         >
-          <p className="modal-copy">
-            这份初稿会被记录为“已排除的方向”，不会写入正式故事资料。你不用重新开始，
-            可以回到对话里继续聊，也可以让 AI 换一个角度。
-          </p>
+          <ul className="missing-list">
+            {missing.map((item) => (
+              <li key={`${item.section}-${item.label}`}>
+                <button type="button" onClick={() => jumpToMissing(item)}>
+                  <span>
+                    <strong>{item.label}</strong>
+                    <small>{item.message}</small>
+                  </span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
         </Modal>
       )}
 
-      {confirmOpen && (
-        <Modal
-          title="确认这份故事设定？"
-          description="确认后，它就会成为后续章节创作使用的正式故事资料。"
-          onClose={() => setConfirmOpen(false)}
-          size="md"
-          footer={
-            <>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setConfirmOpen(false)}
-              >
-                再检查一下
-              </button>
-              <button type="button" className="btn btn-primary" onClick={confirmStoryBible}>
-                <Check size={16} aria-hidden="true" />
-                确认，进入创作
-              </button>
-            </>
-          }
-        >
-          <div className="confirm-summary">
-            <h3>{draft.title}</h3>
-            <p>{draft.logline || draft.synopsis}</p>
-            <dl>
-              <div>
-                <dt>人物</dt>
-                <dd>{draft.characters?.length || 0} 位</dd>
-              </div>
-              <div>
-                <dt>世界规则</dt>
-                <dd>{draft.worldRules?.length || 0} 条</dd>
-              </div>
-              <div>
-                <dt>章节规划</dt>
-                <dd>{draft.outline?.chapters?.length || 0} 章</dd>
-              </div>
-            </dl>
-            <p className="confirm-note">
-              确认后仍然可以回到“故事资料”修改。修改后的设定会用于后续章节生成。
-            </p>
-          </div>
-        </Modal>
+      {summaryOpen && overview && (
+        <BlueprintSummaryModal
+          overview={overview}
+          confirmed={confirmed}
+          onClose={() => setSummaryOpen(false)}
+          onConfirm={finishWorksheet}
+        />
       )}
     </div>
   );

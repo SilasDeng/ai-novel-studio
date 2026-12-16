@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { createProject as buildProject, normalizeProject, nowIso, uid } from '../lib/project';
+import { createProject as buildProject, normalizeProject } from '../lib/project';
 import { createSampleProject } from '../data/sampleProject';
 
 const STORAGE_KEY = 'xuya.projects.v1';
@@ -64,19 +64,8 @@ export function ProjectProvider({ children }) {
     return () => window.removeEventListener('beforeunload', flush);
   }, [writeStorage]);
 
-  const createProject = useCallback((idea, { startExploring = false } = {}) => {
-    const project = buildProject(idea);
-    if (startExploring) {
-      project.exploreMessages = [
-        {
-          id: uid('msg'),
-          role: 'user',
-          content: idea.trim(),
-          createdAt: nowIso(),
-        },
-      ];
-      project.explorePending = true;
-    }
+  const createProject = useCallback(() => {
+    const project = buildProject();
     setProjects((current) => [project, ...current]);
     return project;
   }, []);
@@ -97,10 +86,13 @@ export function ProjectProvider({ children }) {
   }, []);
 
   const ensureSampleProject = useCallback(() => {
-    const existing = projectsRef.current.find((project) => project.isSample);
-    if (existing) return existing;
+    const oldSample = projectsRef.current.find((project) => project.isSample);
+    if (oldSample && oldSample.sampleVersion >= 2) return oldSample;
     const sample = createSampleProject();
-    setProjects((current) => [sample, ...current]);
+    setProjects((current) => [
+      sample,
+      ...current.filter((project) => !project.isSample),
+    ]);
     return sample;
   }, []);
 

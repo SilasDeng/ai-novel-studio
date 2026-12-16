@@ -1,4 +1,4 @@
-import { normalizeBible, truncate } from './project';
+import { truncate } from './project';
 
 /**
  * 前端演示用的本地 AI 适配层。
@@ -505,25 +505,6 @@ export function detectProfile(text = '') {
   return best;
 }
 
-function detectGenreLabel(text = '') {
-  const scores = PROFILES.map((profile) => {
-    const haystack = String(text).toLowerCase();
-    const score = profile.words.reduce(
-      (sum, word) => sum + (haystack.includes(word.toLowerCase()) ? 1 : 0),
-      0,
-    );
-    return { label: profile.label, score };
-  })
-    .filter((item) => item.score > 0)
-    .sort((a, b) => b.score - a.score);
-  if (!scores.length) return FALLBACK_PROFILE.label;
-  const [first, second] = scores;
-  if (second && second.score >= Math.max(2, first.score - 1)) {
-    return `${first.label} / ${second.label}`;
-  }
-  return first.label;
-}
-
 export function detectSetting(text = '') {
   const sample = String(text);
   const rules = [
@@ -540,12 +521,6 @@ export function detectSetting(text = '') {
     if (pattern.test(sample)) return label;
   }
   return '一座被日常遮蔽的小城';
-}
-
-function ensureSentence(text) {
-  const value = String(text || '').trim().replace(/[。！？!?]+$/g, '');
-  if (!value) return '一个还没有被说出口的念头';
-  return `${value}。`;
 }
 
 function wait(ms, signal) {
@@ -567,8 +542,23 @@ function wait(ms, signal) {
 }
 
 function currentBible(project) {
-  if (project?.bible?.status === 'confirmed') return project.bible;
-  return project?.proposedBible || project?.bible || {};
+  return project?.bible || {};
+}
+
+function blueprintSource(bible) {
+  return [
+    bible.genre,
+    bible.logline,
+    bible.synopsis,
+    bible.theme,
+    bible.place?.world,
+    bible.place?.mainScenes,
+    bible.time?.era,
+    bible.cause?.trigger,
+    (bible.characters || []).map((character) => character.identity).filter(Boolean).join(' '),
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 function castFor(project, profile) {
@@ -578,119 +568,14 @@ function castFor(project, profile) {
   return profile.roles;
 }
 
-export function createProposal(idea, messages = [], { variant = 0 } = {}) {
-  const profile = detectProfile(`${idea} ${messages.map((m) => m.content).join(' ')}`);
-  const allText = `${idea} ${messages.map((m) => m.content).join(' ')}`;
-  const setting = detectSetting(allText);
-  const seedHash = SHAKE(`${idea}-${variant}`);
-  const theme = profile.themes[(seedHash + variant) % profile.themes.length];
-  const object = profile.objects[(seedHash + variant) % profile.objects.length];
-  const title = profile.titles[(seedHash + variant) % profile.titles.length];
-  const genre = detectGenreLabel(allText);
-  const [protagonist, companion, opposing] = profile.roles;
-  const ideaSentence = ensureSentence(idea);
-  const userAnswers = messages
-    .filter((message) => message.role === 'user')
-    .map((message) => message.content.trim())
-    .filter(Boolean);
-
-  const logline = `${ideaSentence}当${object}把${protagonist.name}与${companion.name}引到同一条路上，${protagonist.name}不得不在“${theme}”这道题前，作出会改变所有人的选择。`;
-  const synopsis = `${protagonist.name}生活在${setting}，日常的身份是“${protagonist.identity}”。${protagonist.desire}，但${protagonist.secret}。故事的起点是：${ideaSentence}${object}的出现让原本互不相干的人开始靠近，也让${profile.coreConflict}${protagonist.name}与${companion.name}一边试探彼此，一边沿着线索走向${opposing.name}守住的秘密。`;
-  const worldRules = [
-    ...profile.worldRules,
-    `与“${theme}”有关的每一次选择，都会在故事里留下可以看见的痕迹。`,
-  ];
-
-  const outlineChapters = profile.plan.map((planChapter, index) => ({
-    title: planChapter.title,
-    summary: planChapter.summary,
-    ...(index === 0 && userAnswers.length > 1
-      ? { summary: `${planChapter.summary}（结合了你在探索中说到的想法。）` }
-      : {}),
-  }));
-
-  const draft = normalizeBible({
-    status: 'draft',
-    title,
-    genre,
-    style: profile.style,
-    logline,
-    synopsis,
-    theme,
-    coreConflict: profile.coreConflict,
-    worldRules,
-    characters: profile.roles.map((role) => ({ ...role })),
-    relationships: [
-      {
-        from: protagonist.name,
-        to: companion.name,
-        relation: '彼此试探的同行者',
-        note: '两个人各握着一部分真相，也各自隐瞒了一件与对方有关的事。',
-      },
-      {
-        from: protagonist.name,
-        to: opposing.name,
-        relation: '立场相对的对手',
-        note: `${opposing.name}相信秩序与规则，${protagonist.name}则想为一个人打破它。`,
-      },
-      {
-        from: companion.name,
-        to: opposing.name,
-        relation: '旧日的牵连',
-        note: '他们曾经站在同一边，后来因为一次选择分道扬镳。',
-      },
-    ],
-    outline: {
-      main: `${protagonist.name}沿着${object}留下的线索，追查${theme}背后的真相，并被迫在“${profile.coreConflict.replace(/。$/, '')}”这道题前作出选择。`,
-      progress: '故事尚在雏形阶段，第一章还没有开始。',
-      chapters: outlineChapters,
-    },
-    requirements: [
-      `故事种子：${truncate(idea, 120)}`,
-      ...userAnswers.slice(1).map((answer) => truncate(answer, 120)),
-    ],
-    openQuestions: profile.questions.slice(0, 2),
-  });
-
-  return draft;
-}
-
-export async function requestExploreReply({ idea, messages = [], signal } = {}) {
-  await wait(780, signal);
-  return exploreReply({ idea, messages });
-}
-
-export function exploreReply({ idea, messages = [] }) {
-  const userMessages = messages.filter((message) => message.role === 'user');
-  const profile = detectProfile(`${idea} ${userMessages.map((message) => message.content).join(' ')}`);
-  const theme = profile.themes[SHAKE(idea) % profile.themes.length];
-  const userCount = Math.max(1, userMessages.length);
-  const question = profile.questions[(userCount - 1) % profile.questions.length];
-  const latest = userMessages[userMessages.length - 1]?.content?.trim() || idea;
-
-  if (userCount === 1) {
-    return {
-      content: `我先把你递给我们的这个画面放在桌上：${truncate(idea, 72)}。它带着「${profile.label}」的气质，最吸引我的是它留下的一片空白——${theme}。\n\n先只问一个问题：${question}\n\n右侧有一个可以随时推翻的初步方向，它还不是正式设定。`,
-      question,
-      suggestions: ['我想先突出主角的执念', '我更在意故事里的秘密', '先让 AI 给出一个初稿'],
-    };
-  }
-
-  return {
-    content: `你刚才说“${truncate(latest, 56)}”，这让我更清楚地看到，这个故事真正的重心正在向“${theme}”靠近。\n\n我还想追问一个：${question}`,
-    question,
-    suggestions: ['让这个选择更难一点', '把结局写得更温柔些', '先让 AI 给出一个初稿'],
-  };
-}
-
 export function generateChapterText(project, chapter, instruction = '', options = {}) {
   const bible = currentBible(project);
-  const profile = detectProfile(
-    `${project?.seed?.idea || ''} ${bible.genre || ''} ${bible.synopsis || ''}`,
-  );
-  const setting = detectSetting(
-    `${project?.seed?.idea || ''} ${bible.synopsis || ''} ${bible.worldRules?.join(' ') || ''}`,
-  );
+  const sourceText = blueprintSource(bible);
+  const profile = detectProfile(sourceText);
+  const setting =
+    bible.place?.world ||
+    bible.place?.mainScenes ||
+    detectSetting(`${bible.synopsis || ''} ${bible.worldRules?.join(' ') || ''}`);
   const cast = castFor(project, profile);
   const protagonist = cast[0] || profile.roles[0];
   const companion = cast[1] || profile.roles[1];
@@ -795,12 +680,6 @@ export async function* streamChapterText({
   }
 }
 
-export async function draftStoryBible({ idea, messages = [], variant = 0 } = {}) {
-  await wait(700);
-  const draft = createProposal(idea, messages, { variant });
-  return draft;
-}
-
 export async function generateChapterSummary({ chapter, project } = {}) {
   await wait(550);
   return summarizeChapter(chapter, project);
@@ -843,9 +722,7 @@ export function extractStoryUpdates({ chapter, project } = {}) {
 export function rewriteChapterText(project, chapter, instruction = '') {
   const original = chapter?.content || '';
   const text = instruction.trim();
-  const profile = detectProfile(
-    `${project?.seed?.idea || ''} ${currentBible(project).genre || ''}`,
-  );
+  const profile = detectProfile(blueprintSource(currentBible(project)));
 
   if (/压缩|缩短|精简|简洁/.test(text) && original.trim()) {
     const paragraphs = original.split(/\n+/).filter(Boolean);
@@ -861,7 +738,11 @@ export function rewriteChapterText(project, chapter, instruction = '') {
   if (/扩写|丰富|展开/.test(text) && original.trim()) {
     const paragraphs = original.split(/\n+/).filter(Boolean);
     const inserts = [
-      `${profile.label === '悬疑' ? '屋子里很安静，安静得能听见纸张受潮后细微的舒展声。' : `风从${detectSetting(project?.seed?.idea || '')}的空隙里穿过去，带走了午后最后一点热气。`}`,
+      `${
+        profile.label === '悬疑'
+          ? '屋子里很安静，安静得能听见纸张受潮后细微的舒展声。'
+          : `风从${currentBible(project).place?.world || '远处'}的空隙里穿过去，带走了午后最后一点热气。`
+      }`,
       '有些问题一旦问出口，就不再只是问题，而会变成必须由某个人承担的答案。',
       '光线在桌面上移动了一小段距离。没有人说话，时间却像被谁轻轻拉长了。',
     ];
@@ -876,15 +757,6 @@ export function rewriteChapterText(project, chapter, instruction = '') {
 
   const fresh = generateChapterText(project, chapter, instruction, { mode: 'rewrite' });
   return fresh;
-}
-
-export function rewriteWithStyle(project, chapter, instruction = '') {
-  const base = chapter?.content?.trim();
-  if (!base) return '';
-  if (/克制|冷静|简洁/.test(instruction)) {
-    return rewriteChapterText(project, chapter, '压缩篇幅，保持克制');
-  }
-  return rewriteChapterText(project, chapter, instruction);
 }
 
 export async function requestChapterRewrite({ project, chapter, instruction = '' } = {}) {

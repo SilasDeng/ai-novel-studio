@@ -1,23 +1,23 @@
 import {
   BookOpenText,
+  Clock3,
+  Crosshair,
+  Flag,
+  Globe2,
   ListTree,
-  MessageSquareQuote,
-  Network,
   Plus,
-  Sparkles,
   Users,
   X,
-  Globe2,
 } from 'lucide-react';
 import { countCharacters, truncate } from '../lib/project';
 
 const MATERIALS = [
-  { key: 'core', label: '核心设定', icon: Sparkles },
-  { key: 'world', label: '世界规则', icon: Globe2 },
-  { key: 'characters', label: '人物档案', icon: Users },
-  { key: 'relationships', label: '人物关系', icon: Network },
-  { key: 'outline', label: '故事大纲', icon: ListTree },
-  { key: 'notes', label: '要求与问题', icon: MessageSquareQuote },
+  { key: 'time', label: '时间', icon: Clock3 },
+  { key: 'place', label: '地点', icon: Globe2 },
+  { key: 'characters', label: '人物', icon: Users },
+  { key: 'cause', label: '起因', icon: Crosshair },
+  { key: 'process', label: '经过', icon: ListTree },
+  { key: 'result', label: '结果', icon: Flag },
 ];
 
 export default function StorySidebar({
@@ -25,7 +25,8 @@ export default function StorySidebar({
   currentChapterId,
   onSelectChapter,
   onAddChapter,
-  onOpenBible,
+  onOpenWorksheet,
+  onOpenWorksheetSection,
   onClose,
   disabled = false,
 }) {
@@ -54,11 +55,12 @@ export default function StorySidebar({
       <section className="sidebar-section">
         <div className="sidebar-section-head">
           <span>故事资料</span>
-          <button type="button" className="inline-link small" onClick={() => onOpenBible('core')}>
-            编辑全部
+          <button type="button" className="inline-link small" onClick={onOpenWorksheet}>
+            <BookOpenText size={13} aria-hidden="true" />
+            完整拆解
           </button>
         </div>
-        <nav className="material-nav" aria-label="故事资料项目">
+        <nav className="material-nav" aria-label="故事六要素">
           {MATERIALS.map((item) => {
             const Icon = item.icon;
             return (
@@ -66,7 +68,7 @@ export default function StorySidebar({
                 type="button"
                 key={item.key}
                 className="material-link"
-                onClick={() => onOpenBible(item.key)}
+                onClick={() => onOpenWorksheetSection?.(item.key)}
               >
                 <Icon size={15} aria-hidden="true" />
                 <span>{item.label}</span>
@@ -74,6 +76,18 @@ export default function StorySidebar({
             );
           })}
         </nav>
+        <div className="sidebar-lines-links">
+          <span>贯穿线</span>
+          <button type="button" onClick={() => onOpenWorksheetSection?.('theme')}>
+            主题
+          </button>
+          <button type="button" onClick={() => onOpenWorksheetSection?.('narrative')}>
+            叙事
+          </button>
+          <button type="button" onClick={() => onOpenWorksheetSection?.('language')}>
+            语言
+          </button>
+        </div>
 
         {bible.characters?.length > 0 && (
           <div className="sidebar-characters">

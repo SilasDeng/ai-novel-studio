@@ -3,7 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-rou
 import AppHeader from './components/AppHeader';
 import EmptyState from './components/EmptyState';
 import { useProjects } from './contexts/ProjectContext';
-import ExplorePage from './pages/ExplorePage';
+import CreateStartPage from './pages/CreateStartPage';
 import HomePage from './pages/HomePage';
 import SetupPage from './pages/SetupPage';
 import WorkspacePage from './pages/WorkspacePage';
@@ -52,9 +52,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/works" element={<WorksPage />} />
-        <Route path="/create" element={<ExplorePage />} />
+        <Route path="/create" element={<CreateStartPage />} />
         <Route path="/story/:projectId" element={<StoryEntry />} />
-        <Route path="/story/:projectId/explore" element={<ExplorePage />} />
+        <Route path="/story/:projectId/explore" element={<StoryEntry />} />
         <Route path="/story/:projectId/setup" element={<SetupPage />} />
         <Route path="/story/:projectId/write" element={<WorkspacePage />} />
         <Route path="*" element={<NotFoundPage />} />

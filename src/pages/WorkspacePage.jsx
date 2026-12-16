@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -26,7 +26,6 @@ import HistoryModal from '../components/HistoryModal';
 import MessageBubble from '../components/MessageBubble';
 import RewriteModal from '../components/RewriteModal';
 import SaveIndicator from '../components/SaveIndicator';
-import StoryBibleModal from '../components/StoryBibleModal';
 import StorySidebar from '../components/StorySidebar';
 import { useProjects } from '../contexts/ProjectContext';
 import { useToast } from '../contexts/ToastContext';
@@ -80,12 +79,11 @@ function MissingProject() {
 
 export default function WorkspacePage() {
   const { projectId } = useParams();
+  const navigate = useNavigate();
   const { getProject, updateProject } = useProjects();
   const { push } = useToast();
   const project = getProject(projectId);
 
-  const [bibleOpen, setBibleOpen] = useState(false);
-  const [bibleTab, setBibleTab] = useState('core');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [rewriteOpen, setRewriteOpen] = useState(false);
   const [rewriteInstruction, setRewriteInstruction] = useState('');
@@ -215,22 +213,6 @@ export default function WorkspacePage() {
       status: 'draft',
       updatedAt: nowIso(),
     }));
-  }
-
-  function handleBiblePatch(patch) {
-    updateProject(project.id, (current) => {
-      if (!current) return current;
-      return {
-        ...current,
-        title: patch.title !== undefined ? patch.title : current.title,
-        bible: { ...current.bible, ...patch },
-      };
-    });
-  }
-
-  function openBible(tab = 'core') {
-    setBibleTab(tab);
-    setBibleOpen(true);
   }
 
   function openRewrite(instruction = '') {
@@ -670,7 +652,10 @@ export default function WorkspacePage() {
             currentChapterId={currentChapter?.id}
             onSelectChapter={handleSelectChapter}
             onAddChapter={handleAddChapter}
-            onOpenBible={openBible}
+            onOpenWorksheet={() => navigate(`/story/${project.id}/setup`)}
+            onOpenWorksheetSection={(sectionId) =>
+              navigate(`/story/${project.id}/setup`, { state: { section: sectionId } })
+            }
             onClose={() => setMobilePanel(null)}
             disabled={isGenerating}
           />
@@ -976,14 +961,6 @@ export default function WorkspacePage() {
         </aside>
       </div>
 
-      {bibleOpen && (
-        <StoryBibleModal
-          bible={project.bible}
-          initialTab={bibleTab}
-          onChange={handleBiblePatch}
-          onClose={() => setBibleOpen(false)}
-        />
-      )}
       {historyOpen && currentChapter && (
         <HistoryModal
           chapter={currentChapter}
