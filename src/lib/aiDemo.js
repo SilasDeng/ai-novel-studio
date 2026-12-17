@@ -3,7 +3,7 @@ import { truncate } from './project';
 /**
  * 前端演示用的本地 AI 适配层。
  * 这里的文字全部由浏览器本地生成，用于在没有后端时检查交互与信息架构；
- * 它不是对真实模型的调用。接入后端后将由 src/lib/aiClient.js 切换到 API。
+ * 它不是对真实模型的调用。接入后端后将由 src/lib/aiService.js 通过 src/lib/aiClient.js 切换到 API。
  */
 
 const PROFILES = [

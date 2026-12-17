@@ -2,13 +2,14 @@
 
 > 先搭骨架，再写故事。
 
-交互式 AI 小说共创 Web 应用。当前是**前端预览版**：创作者用“作品名片 + 六要素 + 三条贯穿线”把想法拆成可回答的问题，再由 AI 负责追问、检查和整理，最后进入章节正文创作。
+交互式 AI 小说共创 Web 应用。创作者用“作品名片 + 六要素 + 三条贯穿线”把想法拆成可回答的问题，再由 AI 负责追问、检查和整理，最后进入章节正文创作。
 
-这一版不是“AI 生成几个方案，创作者挑一个”。**每个空都由创作者写，AI 只提供框架、追问、检查与整理。** AI 检查与正文生成目前由浏览器本地演示服务提供，尚未调用真实模型。
+这一版不是“AI 生成几个方案，创作者挑一个”。六格与三线的核心内容由创作者填写和确认；AI 只提供框架、追问、检查与整理。仓库同时包含 **Netlify Functions 后端**，已经接入 **Kimi K3.1 Pro**，用于区块检查、字段草稿、场景规划、流式正文生成、改写、摘要、审校和记忆提取。
 
-- **在线预览（GitHub Pages）**：https://silasdeng.github.io/ai-novel-studio/
+- **在线前端（GitHub Pages，当前仍为演示模式）**：https://silasdeng.github.io/ai-novel-studio/
 - **GitHub 仓库**：https://github.com/SilasDeng/ai-novel-studio
-- **当前阶段**：前端预览，等待查验后接入真实后端
+- **后端说明与接口**：[docs/BACKEND.md](docs/BACKEND.md)
+- **当前阶段**：后端代码与前端 API 接入已完成，等待重新部署到 Netlify 并配置 `KIMI_API_KEY`
 
 ![叙芽首页](docs/preview-home.png)
 
@@ -16,7 +17,7 @@
 
 ![叙芽创作工作台](docs/preview-workspace.png)
 
-> 页面里的“前端预览”“演示”“本地演示，不调用真实模型”都是有意的状态说明，避免把本地演示结果误认为真实模型输出。
+> 页面里的“前端预览 / 演示 / 本地演示”和“Kimi 实时”是有意的状态说明：没有后端地址时不会把本地演示结果伪装成真实模型输出；Netlify 后端联通后会自动显示“Kimi 实时”。
 
 ## 创作框架
 
@@ -83,19 +84,27 @@
 | 路由 | React Router 6（HashRouter） | GitHub Pages 静态托管下刷新和深链接不会 404 |
 | UI | 原生 CSS 设计系统 + lucide-react | 不引入大型组件库，保持视觉统一 |
 | 数据 | LocalStorage | 当前浏览器本地保存；结构可映射到云数据库 |
-| AI 框架检查 | `src/lib/framework.js` | 框定区块、必答项、准备检查问题与整理纲要 |
-| AI 演示 | `src/lib/aiDemo.js` | 浏览器本地模拟章节生成与摘要，不联网、不需要密钥 |
-| 部署 | GitHub Actions + GitHub Pages | 推送 `main` 自动构建并发布 |
+| AI 框架检查 | `src/lib/framework.js` | 框定区块、必答项、检查问题与整理纲要 |
+| AI 演示 | `src/lib/aiDemo.js` | 没有后端时的浏览器本地演示；不联网、不需要密钥 |
+| 后端 | Netlify Functions（Node 22） | 保护 `KIMI_API_KEY`，提供 CORS、输入限制、限流与 SSE |
+| 模型 | Kimi K3.1 Pro | 国内直连，1M 上下文；流式生成与 JSON Schema |
+| 部署 | GitHub Actions + GitHub Pages；Netlify | 前端 Pages；API 与 Netlify 托管的页面共用同源 `/api` |
 
 ## 项目结构
 
 ```text
 ai-novel-studio/
 ├── .github/workflows/deploy-pages.yml   # GitHub Pages 自动部署
-├── docs/                                # README 预览图
+├── docs/                                # README 预览图与后端说明
+│   ├── BACKEND.md                       # Netlify Functions / Kimi 接口说明
+│   └── preview-*.png                    # README 预览图
 ├── public/favicon.svg
+├── netlify/
+│   ├── functions/api.mjs                # /api/* 路由入口
+│   └── lib/                             # Kimi 适配、提示词与 HTTP 工具
 ├── scripts/
 │   ├── smoke-test.mjs                   # 端到端冒烟测试（Playwright + 本机 Chrome）
+│   ├── dev-api.mjs                      # 本地 API 适配器
 │   └── capture-docs.mjs                 # 重新生成 README 预览图
 ├── src/
 │   ├── main.jsx
@@ -119,10 +128,13 @@ ai-novel-studio/
 │   ├── lib/
 │   │   ├── framework.js                 # 六格三线定义、必答项、检查与整理
 │   │   ├── aiDemo.js                    # 本地演示生成层
+│   │   ├── aiClient.js                  # 真实 API 客户端与 SSE 解析
+│   │   ├── aiService.js                 # 真实 API / 演示模式的统一入口
 │   │   └── project.js                   # 数据结构与工具函数
 │   └── styles/                          # tokens / base / components / pages / worksheet
 ├── .env.example
 ├── index.html
+├── netlify.toml                         # Netlify 构建与 /api 重写
 ├── package.json
 ├── pnpm-lock.yaml
 ├── pnpm-workspace.yaml
@@ -191,6 +203,41 @@ pnpm test:smoke
 
 > 该测试依赖本机安装的 Chrome；GitHub Actions 工作流目前只做构建与部署，不在 CI 中运行浏览器测试。
 
+### 本地联调真实后端
+
+后端函数需要进程环境变量 `KIMI_API_KEY`（必需）和可选的 `ALLOWED_ORIGINS`。启动本地 API：
+
+```powershell
+$env:KIMI_API_KEY = (Get-Content 'C:\Users\Asus\.xuya\kimi_api_key.txt' -Raw).Trim()
+pnpm dev:api
+```
+
+本地 API 默认监听 `http://127.0.0.1:8787`，健康检查：
+
+```text
+http://127.0.0.1:8787/api/health
+```
+
+另开一个终端，让 Vite 前端指向本地后端：
+
+```powershell
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8787'
+pnpm dev
+```
+
+此时页面状态会从“前端预览 / 演示”变成“Kimi 实时”。不设置 `VITE_API_BASE_URL` 时，前端继续调用本地演示层。注意不要把密钥写入 `.env`、源码或提交历史。
+
+### 后端验证结果（2026-12-17）
+
+- `GET /api/health` 返回 200，`provider=kimi`、`model=kimi-k3.1-pro`、`configured=true`。
+- CORS 白名单生效：GitHub Pages 来源放行，未授权来源返回 403。
+- `POST /api/worksheet/check` 返回真实检查反馈和追问。
+- `POST /api/worksheet/complete` 只为给出的 path 返回草稿。
+- `POST /api/chapter/generate` 以 SSE 流式返回正文增量，不包含思维链。
+- `POST /api/chapter/rewrite`、`/api/chapter/summary`、`/api/scenes/plan` 均返回 200。
+- 浏览器端已验证真实模式：打开示例 → 检查这一格 → 生成正文 → 自动摘要，接口依次返回 200；页面显示“Kimi 实时”。
+- Kimi 账户在短时间连续请求时返回过 429；后端已映射为“请求太频繁”的明确提示。若正文已生成而自动摘要遭遇限流，页面会保留正文并用本地摘要兜底，不会把已写下的内容当成失败丢掉。
+
 ## GitHub Pages 部署
 
 仓库已配置 `.github/workflows/deploy-pages.yml`：
@@ -199,7 +246,7 @@ pnpm test:smoke
 - `vite.config.js` 使用 `base: './'`，资源路径兼容仓库子路径。
 - 路由使用 HashRouter，地址形如 `/#/works`、`/#/story/<id>/setup`、`/#/story/<id>/write`，静态托管刷新不会丢失当前页。
 
-当前预览版不读取任何模型密钥。`.env.example` 中的 `VITE_API_BASE_URL` 预留给下一阶段的后端地址。**模型 API Key 不得出现在前端环境变量、源码、构建产物或 Git 历史中。**
+前端不会包含任何模型密钥。GitHub Pages 当前没有设置 `VITE_API_BASE_URL`，因此保持本地演示模式；确认 Netlify 后端的 `/api/health` 可公开访问后，在 Pages 构建环境里设置 `VITE_API_BASE_URL=https://你的站点.netlify.app` 并重新部署即可切换到真实模型。**模型 API Key 不得出现在前端环境变量、源码、构建产物或 Git 历史中。**
 
 ## 数据结构
 
@@ -245,52 +292,41 @@ pnpm test:smoke
 
 当前所有读写都在浏览器内完成，没有账号、云同步或跨设备同步。未来迁移到云数据库时，这套结构可以直接映射为项目表、六格 JSON、章节表、版本表和对话表。
 
-## 当前 AI 演示层的边界
+## AI 模式与后端边界
 
-- `src/lib/framework.js` 负责所有“框架”逻辑：区块定义、必答项、进度、检查反馈、追问建议和故事纲要整理。这里没有生成新的设定内容。
-- `src/lib/aiDemo.js` 负责本地的正文生成、摘要与局部改写演示。
-- 页面明确标注了“演示”“前端预览”“本地演示，不调用真实模型”。
+- `src/lib/framework.js` 负责“框架”逻辑：区块定义、必答项、进度、问题与故事纲要整理。
+- `src/lib/aiDemo.js` 是浏览器本地的演示生成层，不联网、不需要密钥。
+- `src/lib/aiClient.js` 是真实后端的客户端，负责请求、错误处理和 SSE 解析。
+- `src/lib/aiService.js` 在真实 API 和本地演示之间切换：配置了 `VITE_API_BASE_URL`，或页面由 Netlify 托管时使用真实 API；否则保留本地演示。
 
-本地检查主要按必答项和占位问题给出反馈，它能发现“没写”与“没有写齐”，但还不会像真实模型一样深入理解因果矛盾、时间线冲突或人物动机。下一阶段接入后端后，可以把“检查”明确改成 AI 辅助诊断，但诊断结果仍然只能追问与提示，不能替创作者填写。
+当前真实模式已接通的链路：
 
-## 下一阶段：接入真实后端
+- 六格工作纸的“检查这一格”；
+- 章节生成/续写（SSE）；
+- 改写预览；
+- 章节摘要。
 
-建议继续使用轻量 Serverless 后端（例如 Cloudflare Workers）作为模型代理与业务层。后端只通过 Secret / 环境变量读取密钥，例如 `DEEPSEEK_API_KEY`；前端不持有任何供应商密钥。
+Netlify Functions 后端还已经提供 `worksheet/complete`、`scenes/plan`、`review`、`memory/extract` 接口，接口与请求示例见 [docs/BACKEND.md](docs/BACKEND.md)。
 
-计划中的调用链：
+六步工作流当前状态：
 
-```text
-浏览器 React 前端
-  → VITE_API_BASE_URL 指向的后端代理
-    → 统一模型适配层（DeepSeek 优先，后续可接 Kimi）
-      → 模型 API
-```
+1. **框定**：六格三线工作纸已在线上。
+2. **补全**：后端接口已完成；前端“待确认草稿”界面尚未接入。
+3. **场景规划**：后端接口已完成；前端场景卡页面尚未接入，章节生成接口已经预留了 `scene` 上下文。
+4. **正文生成**：后端按章节/可选场景流式生成；当前前端仍是按章生成，场景级生成界面待接入。
+5. **审校重写**：改写预览已接通；后端审校报告接口已完成，前端审校面板待接入。
+6. **记忆更新**：当前使用本地摘要和故事状态合并；后端记忆提取接口已完成，前端记忆面板待接入。
 
-计划中的接口（最终以实际实现为准）：
-
-| 接口 | 作用 | 返回方式 |
-| --- | --- | --- |
-| `POST /api/worksheet/check` | 对创作者写下的区块做 AI 诊断、追问与一致性检查 | JSON |
-| `POST /api/chapter/stream` | 根据六格骨架生成/续写章节 | SSE 流 |
-| `POST /api/chapter/rewrite` | 生成改写预览 | SSE 或 JSON |
-| `POST /api/chapter/summary` | 生成章节摘要与故事状态更新 | JSON |
-
-下一阶段还需要补齐：
-
-- 服务端输入长度限制、超时、错误映射与重试；
-- CORS 白名单；
-- 章节生成对六格三线的结构化上下文选择；
-- 真实模型下的章节摘要、人物状态、伏笔与时间线更新；
-- 把前端本地检查切换为后端模型诊断，同时保持“只追问、不代写”的产品边界；
-- 后端部署说明、密钥配置与线上端到端验证。
+真实模型的判断需要作者复核。Kimi 返回的 429 限流、余额不足等错误会以明确提示返回，不会静默改写成“成功”。若正文已生成但自动摘要失败，页面会保留正文并用本地摘要兜底。
 
 ## 已知限制
 
-- **AI 是本地演示**：不调用真实模型，正文与检查建议的质量不代表真实模型效果。
-- **检查是本地规则**：当前只做必答项、文章完整度和简单追问，不具备真实语义理解，也不做真正的因果/矛盾分析。
+- **GitHub Pages 当前仍是本地演示**：没有设置 `VITE_API_BASE_URL` 时不会调用真实模型；Netlify 托管的页面会自动使用同源 API。
+- **六步工作流的前端界面尚未全部接入**：补全草稿、场景卡、审校面板、记忆面板已有后端接口，但前端还没有最后接通。
+- **使用真实模型需要 Kimi 余额与限额**：余额不足或短时间内请求过多时，Kimi 会返回错误；后端会明确提示，不会伪造输出。
 - **数据只在当前浏览器**：清除浏览器数据、使用无痕窗口或更换设备后不会自动同步；没有账号与云备份。
+- **后端当前没有登录、数据库和持久化**：Netlify Functions 只做模型代理与处理；作品数据仍存在浏览器 LocalStorage。
 - **尚无账号、社区、分享、付费、复杂分支**：按 PRD 不在当前范围。
-- **正文生成是演示草稿**：正文流式显示、章节记忆、改写和版本保护流程是完整的，但生成内容由本地规则拼装，不代表真实写作能力。
 - **六格以外的旧字段**：`logline` / `synopsis` / `requirements` 等字段仍保留用于旧数据和示例，不会在新作品的必须填写项中出现。
 - **删除作品与清空浏览器数据的风险**：删除将一并移除骨架、章节与版本历史，且不可撤销。
 
@@ -298,14 +334,15 @@ pnpm test:smoke
 
 - 仓库与前端构建产物中不包含任何模型 API Key、Token 或私密配置。
 - `.env*` 已在 `.gitignore` 中排除，只提交 `.env.example` 占位符。
-- 当前数据只保存在浏览器 LocalStorage，不会发送到服务器。
-- 下一阶段后端必须把供应商密钥保存在 Secret / 环境变量中，并在服务端处理模型请求。
-- 部署后泄露的密钥应立即撤销并重新签发，不能只从 Git 历史中删除。
+- 后端只在 Netlify 环境变量中读取 `KIMI_API_KEY`，浏览器不接触供应商密钥。
+- API 有来源白名单、请求体上限和按 IP 的内存限流；正式上线前仍建议增加登录与更可靠的限流/计费保护。
+- 如果密钥曾在聊天、截图或日志中暴露，应立即在 Kimi 控制台吊销并重新签发；不要只从 Git 历史中删除。
 
 ## 文档与任务依据
 
 - 产品定位与 MVP 边界来自《AI 小说共创平台 PRD 与 Agent 开发任务书》。
-- 本仓库当前交付的是**前端预览**：六格三线工作纸、故事纲要、必答校验、创作工作台、本地持久化与 GitHub Pages 部署；真实模型接入与后端代理将在下一阶段继续推进。
+- 当前仓库包含六格三线前端、GitHub Pages 部署、Netlify Functions 后端、Kimi 适配以及真实 API/演示双模式。
+- 后续重点是把六步工作流的补全、场景、审校和记忆界面接到已经完成的后端接口上。
 
 ## 许可
 

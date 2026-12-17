@@ -31,12 +31,15 @@ import { useProjects } from '../contexts/ProjectContext';
 import { useToast } from '../contexts/ToastContext';
 import {
   extractStoryUpdates,
-  generateChapterSummary,
-  requestChapterRewrite,
-  streamChapterText,
   suggestedChapterTitle,
   summarizeChapter,
 } from '../lib/aiDemo';
+import {
+  generateChapterSummary,
+  isRemoteAI,
+  requestChapterRewrite,
+  streamChapterText,
+} from '../lib/aiService';
 import {
   countCharacters,
   createChapter,
@@ -449,10 +452,18 @@ export default function WorkspacePage() {
       abortRef.current = null;
       setGenerationPhase('memory');
       const finalContent = baseContent + separator + added;
-      const summary = await generateChapterSummary({
-        chapter: { ...currentChapter, content: finalContent },
-        project,
-      });
+      let summary = '';
+      let summaryFailed = false;
+      try {
+        summary = await generateChapterSummary({
+          chapter: { ...currentChapter, content: finalContent },
+          project,
+        });
+      } catch (summaryError) {
+        console.warn('自动整理摘要失败，保留正文并使用本地摘要兜底。', summaryError);
+        summaryFailed = true;
+        summary = summarizeChapter({ ...currentChapter, content: finalContent }, project);
+      }
       const previousMemories = project.chapters.filter(
         (chapter) => chapter.id !== chapterId && chapter.number < currentChapter.number,
       ).length;
@@ -484,19 +495,28 @@ export default function WorkspacePage() {
             {
               id: uid('msg'),
               role: 'assistant',
-              content: continuing
-                ? `我接着写了一段，并重新整理了本章摘要。${memoryText}已写下的内容都可以直接修改；如果不满意，可以让我改写。`
-                : `我根据当前故事设定写出了这一章的初稿，并整理了本章摘要。${memoryText}你可以直接修改，或者让我改写。`,
+              content: `${continuing ? '我接着写了一段。' : '我根据当前故事设定写出了这一章的初稿。'}${memoryText}${
+                summaryFailed
+                  ? '正文已经保存，但这次自动摘要没有完成，先用本地摘要兜底；稍后可以再点“重新整理”。'
+                  : '本章摘要已经重新整理。'
+              }已写下的内容都可以直接修改；如果不满意，可以让我改写。`,
               createdAt: nowIso(),
             },
           ],
         };
       });
       setGenerationPhase('idle');
-      push(continuing ? '续写已保存，本章摘要已更新。' : '章节已生成并保存。', {
-        tone: 'success',
-        duration: 3000,
-      });
+      push(
+        summaryFailed
+          ? '正文已保存，自动摘要暂未完成。'
+          : continuing
+            ? '续写已保存，本章摘要已更新。'
+            : '章节已生成并保存。',
+        {
+          tone: summaryFailed ? 'info' : 'success',
+          duration: 3600,
+        },
+      );
     } catch (error) {
       if (error?.name === 'AbortError') {
         setStreamError('');
@@ -857,9 +877,9 @@ export default function WorkspacePage() {
               <span className="eyebrow">WRITING PARTNER</span>
               <h2>创作助手</h2>
             </div>
-            <span className="demo-mode-badge">
+            <span className={`demo-mode-badge${isRemoteAI ? ' live' : ''}`}>
               <Bot size={13} aria-hidden="true" />
-              演示模式
+              {isRemoteAI ? 'Kimi 实时' : '演示模式'}
             </span>
             <button
               type="button"
@@ -955,7 +975,9 @@ export default function WorkspacePage() {
             </form>
             <div className="composer-footer">
               <span>Enter 发送 · Shift + Enter 换行</span>
-              <span>本地演示，不调用真实模型</span>
+              <span>
+                {isRemoteAI ? '已连接后端 · Kimi 实时生成' : '本地演示，不调用真实模型'}
+              </span>
             </div>
           </div>
         </aside>

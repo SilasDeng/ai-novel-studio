@@ -2394,6 +2394,11 @@ details[open] summary::before {
   white-space: nowrap;
 }
 
+.demo-mode-badge.live {
+  background: var(--sage-soft);
+  color: var(--sage-deep);
+}
+
 .assistant-close {
   display: none;
 }

@@ -16,6 +16,7 @@ import ProjectCard from '../components/ProjectCard';
 import { useProjects } from '../contexts/ProjectContext';
 import { useToast } from '../contexts/ToastContext';
 import { FRAMEWORK_SECTIONS } from '../lib/framework';
+import { isRemoteAI } from '../lib/aiClient';
 
 const SIX_ELEMENTS = FRAMEWORK_SECTIONS.filter((section) => section.group === '六要素');
 
@@ -316,11 +317,11 @@ export default function HomePage() {
             <p>先搭骨架，再写故事。</p>
           </div>
           <div className="footer-meta">
-            <span>前端预览版</span>
+            <span>{isRemoteAI ? 'Kimi 后端联通版' : '前端预览版'}</span>
             <span className="footer-dot" aria-hidden="true" />
             <span>数据保存在当前浏览器</span>
             <span className="footer-dot" aria-hidden="true" />
-            <span>AI 检查为本地演示</span>
+            <span>{isRemoteAI ? 'AI 检查由 Kimi 实时完成' : 'AI 检查为本地演示'}</span>
           </div>
         </div>
       </footer>

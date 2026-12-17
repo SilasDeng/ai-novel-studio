@@ -18,7 +18,6 @@ import Modal from '../components/Modal';
 import { useProjects } from '../contexts/ProjectContext';
 import { useToast } from '../contexts/ToastContext';
 import {
-  buildCheckFeedback,
   buildBlueprintOverview,
   compileBlueprint,
   FRAMEWORK_GROUPS,
@@ -27,6 +26,7 @@ import {
   getMissingRequirements,
   sectionById,
 } from '../lib/framework';
+import { checkWorksheetSection, isRemoteAI } from '../lib/aiService';
 import { createChapter, nowIso, uid } from '../lib/project';
 
 function MissingProject() {
@@ -108,17 +108,29 @@ export default function SetupPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function checkCurrentSection() {
+  async function checkCurrentSection() {
     if (!section) return;
     const target = activeSection;
     setCheckingSection(target);
-    window.setTimeout(() => {
+    try {
+      const requiredMissing = getMissingRequirements(project.bible)
+        .filter((item) => item.section === target)
+        .map((item) => item.label);
+      const result = await checkWorksheetSection({
+        bible: project.bible,
+        sectionId: target,
+        requiredMissing,
+      });
       setFeedbackMap((current) => ({
         ...current,
-        [target]: buildCheckFeedback(project.bible, target),
+        [target]: result,
       }));
+    } catch (error) {
+      console.warn('检查这一格失败。', error);
+      push(error?.message || '检查没有完成，请稍后再试。', { tone: 'error' });
+    } finally {
       setCheckingSection((current) => (current === target ? null : current));
-    }, 560);
+    }
   }
 
   function requestSummary() {
@@ -369,7 +381,9 @@ export default function SetupPage() {
                   <span className="eyebrow">AI QUESTIONS</span>
                   <h2>只问，不代写</h2>
                 </div>
-                <span className="demo-mode-badge">演示</span>
+                <span className={`demo-mode-badge${isRemoteAI ? ' live' : ''}`}>
+                  {isRemoteAI ? 'Kimi 实时' : '演示'}
+                </span>
               </header>
               <p className="worksheet-ai-intro">
                 我不会给你 A/B/C 选项。你写下自己的想法，我只负责复述、追问、
